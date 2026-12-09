@@ -57,19 +57,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #bDash{width:60px;height:60px;background:rgba(255,255,255,.18);grid-column:1;grid-row:1;justify-self:center;font-size:12px}
 .cb.on{transform:scale(.92);filter:brightness(1.25)}
 .cb.off{opacity:.4}
-#sk{position:fixed;right:calc(env(safe-area-inset-right) + 16px);bottom:calc(env(safe-area-inset-bottom) + 180px);display:flex;gap:10px;touch-action:none}
-.sk{width:58px;height:58px;border-radius:50%;border:2px solid var(--gold);position:relative;overflow:hidden;background:#9a7614;font-size:11.5px;font-weight:700;line-height:1.1;padding:0;touch-action:none;box-shadow:0 6px 16px rgba(0,0,0,.45)}
-#s2{border-color:#e8e2d4;background:#6d6a62}#s3{border-color:#7fb0ff;background:#2d57a0}
-.sk::after{content:'';position:absolute;inset:0;background:conic-gradient(rgba(8,9,14,.82) calc(var(--cd,0) * 1turn),transparent 0);pointer-events:none}
-.sk span{position:relative;z-index:1}
-.sk.on{transform:scale(.92)}.sk.off span{opacity:.55}
-@media(max-height:360px){#sk{bottom:auto;top:calc(env(safe-area-inset-top) + 64px)}}
 </style>
-<div id="sk">
-  <button class="sk" id="s1" data-k="1" aria-label="강베기"><span>강베기</span></button>
-  <button class="sk" id="s2" data-k="2" aria-label="회전베기"><span>회전</span></button>
-  <button class="sk" id="s3" data-k="3" aria-label="방패치기"><span>방패치기</span></button>
-</div>
 <div id="joy"><b></b></div>
 <div id="joyHint">왼쪽 드래그 이동 · 오른쪽 드래그 시선</div>
 <div id="ctl">
@@ -119,7 +107,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <button class="btn" id="bCopy">링크 복사</button>
       <button class="btn" id="bFs">전체 화면</button>
     </div>
-    <p class="help">3인 서바이벌은 위에서 방식을 바꾸면 새 방 QR이 나오고, 셋이 모이면 자동 시작해요. 베기는 상대가 정면 가까이 있을 때 맞아요. 스킬: 강베기(느리지만 방패를 거의 깨뜨림), 회전베기(360도), 방패치기(막기 무시, 1초 기절). 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 회사 와이파이에서 연결이 안 되면 한 폰을 LTE로 바꿔보세요.</p>
+    <p class="help">3인 서바이벌은 위에서 방식을 바꾸면 새 방 QR이 나오고, 셋이 모이면 자동 시작해요. 베기는 상대가 정면 가까이 있을 때 맞아요. 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 회사 와이파이에서 연결이 안 되면 한 폰을 LTE로 바꿔보세요.</p>
   </div>
 </div>
 <div class="ov" id="ko" hidden>
@@ -528,11 +516,9 @@ const press = (el, down, upf) => {
 };
 let blkHeld = false;
 press(bAtk, () => attack(0)); press(bDash, dash);
-const skBtn = [null, $('#s1'), $('#s2'), $('#s3')];
-for(let k = 1; k <= 3; k++) press(skBtn[k], () => attack(k));
 press(bBlk, () => blkHeld = true, () => blkHeld = false);
 const keys = {};
-addEventListener('keydown', e => { keys[e.code] = true; if(e.code === 'KeyJ' || e.code === 'Space') attack(0); if(e.code === 'KeyU') attack(1); if(e.code === 'KeyI') attack(2); if(e.code === 'KeyO') attack(3); if(e.code === 'KeyL' || e.code === 'ShiftLeft') dash(); });
+addEventListener('keydown', e => { keys[e.code] = true; if(e.code === 'KeyJ' || e.code === 'Space') attack(0); if(e.code === 'KeyL' || e.code === 'ShiftLeft') dash(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 const keyAxis = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0);
 addEventListener('blur', () => { for(const k in keys) keys[k] = false; blkHeld = false; });
@@ -611,7 +597,7 @@ function botThink(b, n, dt){
   if(n - t.atkStart < 200 && t.blk) B.sawBlock = n;
   if(d < 2.15 && n > B.next && n >= b.stun && !b.blk && n - b.atkStart > K(b.kind).cd){
     let k = 0;
-    if(Math.random() < L.skill){
+    if(false){
       const ok = j => n >= b.ready[j] && d < ATK[j].range - .15;
       if(ok(3) && t.blk) k = 3;
       else if(ok(1) && (t.blk || n - B.sawBlock < 3000 || Math.random() < .4)) k = 1;
@@ -857,12 +843,6 @@ function loop(){
   bAtk.classList.toggle('off', busy);
   bDash.classList.toggle('off', !fighting || n < me.dashCd);
   bBlk.classList.toggle('off', n < me.gb);
-  $('#sk').style.visibility = inGame && !spectate ? 'visible' : 'hidden';
-  for(let j = 1; j <= 3; j++){
-    const left = Math.max(0, me.ready[j] - n), fr = left > 0 ? Math.ceil(left / ATK[j].skill * 50) / 50 : (busy ? .0001 : 0);
-    const v = String(fr); if(skBtn[j].dataset.cd !== v){ skBtn[j].dataset.cd = v; skBtn[j].style.setProperty('--cd', fr); const sp = skBtn[j].firstElementChild; sp.dataset.l = sp.dataset.l || sp.textContent; sp.textContent = left > 0 ? Math.ceil(left/1000) + '초' : sp.dataset.l; }
-    skBtn[j].classList.toggle('off', busy || left > 0);
-  }
 
   renderer.render(scene, cam);
 }
