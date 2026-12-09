@@ -582,6 +582,22 @@ const sfx = {
   splat: () => { tone(70, .5, 1.1, 'sine', {to: 30, dist: true, wet: .3}); noise(.3, 900, 120, .8, .8, 'lowpass', {dist: true}); tone(180, .45, .35, 'triangle', {to: 520, at: .12}); },
   shatter: () => { noise(.5, 9000, 2500, .5, .8, 'highpass', {wet: .5}); for(let i = 0; i < 7; i++) tone(1500 + Math.random()*2500, .12, .12, 'triangle', {at: i*.04 + Math.random()*.03, wet: .4}); tone(80, .4, .7, 'sine', {to: 35, dist: true}); },
   iaido: () => { noise(.25, 9000, 4000, .8, .9, 'highpass', {wet: .6}); tone(2800, .5, .25, 'sine', {to: 2200, wet: .7}); tone(4200, .35, .12, 'sine', {to: 3900, wet: .7}); tone(80, .5, .8, 'sine', {to: 35, dist: true}); },
+  thunder: () => { noise(.12, 8000, 3000, .6, 1, 'highpass', {wet: .4}); noise(2.2, 400, 60, .7, 1, 'lowpass', {dist: true, wet: .7, at: .05}); tone(45, 1.5, .8, 'sine', {to: 30, dist: true}); },
+  crumble: () => { for(let i = 0; i < 10; i++) noise(.08, 1500, 400, 1.5, .25, 'bandpass', {at: i*.06}); },
+  hole: () => { tone(55, 2.4, .6, 'sawtooth', {to: 30, dist: true, wet: .6}); noise(2.4, 200, 900, .8, .3, 'bandpass', {atk: .6, wet: .6}); },
+  meteorIn: () => { noise(.9, 300, 1800, .6, .7, 'bandpass', {atk: .5, wet: .4}); },
+  freeze: () => { noise(.6, 3000, 9000, .7, .45, 'highpass', {wet: .6}); for(let i = 0; i < 5; i++) tone(2400 + i*400, .2, .08, 'sine', {at: i*.08, wet: .6}); },
+  rumble: () => noise(.9, 120, 80, .7, .7, 'lowpass', {dist: true, atk: .2}),
+  launch: () => { noise(1.6, 300, 1500, .6, .9, 'bandpass', {dist: true, wet: .3}); tone(80, 1.2, .6, 'sawtooth', {to: 160, dist: true}); },
+  fireworks: () => { [0, .23, .46].forEach(at => { noise(.4, 3000, 600, .8, .8, 'bandpass', {at, wet: .6}); for(let i = 0; i < 6; i++) noise(.03, 6000, 4000, 2, .25, 'highpass', {at: at + .3 + Math.random()*.5}); }); },
+  summonBig: () => { tone(110, .8, .5, 'triangle', {to: 220, wet: .5}); tone(165, .8, .3, 'triangle', {to: 330, wet: .5, at: .1}); },
+  wind: () => { noise(2.6, 300, 900, .5, .6, 'bandpass', {atk: .4, wet: .5}); noise(2.4, 1200, 2400, .7, .25, 'bandpass', {atk: .6, wet: .5, at: .2}); },
+  kick: () => { tone(90, .18, .9, 'sine', {to: 45, dist: true}); noise(.06, 2000, 900, 1, .5, 'bandpass'); },
+  whistle: () => { tone(2900, .25, .25, 'square', {to: 2900}); tone(2900, .5, .25, 'square', {to: 2800, at: .3}); },
+  pop: () => { noise(.09, 5000, 800, .5, 1.2, 'bandpass', {wet: .4}); tone(600, .12, .5, 'square', {to: 120, dist: true}); [0, .15, .3].forEach((at, i) => tone(880 + i*220, .3, .15, 'sawtooth', {to: 1100 + i*220, at: .2 + at})); },
+  charge: () => { tone(200, .8, .35, 'sawtooth', {to: 1200, glide: .8, wet: .4}); noise(.8, 400, 4000, .6, .3, 'bandpass', {atk: .6}); },
+  beam: () => { noise(1.1, 2000, 600, .5, 1, 'bandpass', {dist: true, wet: .5}); tone(140, 1, .7, 'sawtooth', {to: 70, dist: true}); },
+  squeak: () => tone(1700, .16, .35, 'square', {to: 2700}),
   fart: () => {
     if(!ac) return; const t = ac.currentTime;
     const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(48, t + 1.1);
@@ -1048,7 +1064,7 @@ function botThink(b, n, dt){
 }
 
 /* ---------- 네트워크 (MQTT 중계) ---------- */
-const BUILD = '20', PROTO = 18;
+const BUILD = '21', PROTO = 19;
 const TOPIC = 'ringduel/v2/' + code;
 const oldWarned = new Set(), gone = new Map();
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -1342,15 +1358,16 @@ function startExec(n, kW, kL, mid){
   }
   if(W === me && mode === 'net'){ rec.ex++; saveRec(); }
   const dx = W.x - L.x, dz = W.z - L.z, d = Math.hypot(dx, dz) || 1;
-  const exQ = location.search.match(/ex=(\d)/);
+  const exQ = location.search.match(/ex=(\d+)/);
   const hs = hashStr(W.id + '|' + L.id) + rd, rnd = mode === 'bot' ? Math.floor(Math.random()*1e6) : hs;
-  const kind = exQ ? clamp(+exQ[1], 0, 7) : (W.ch === 5 && rnd % 2 === 0) ? 7 : rnd % 8;
+  const kind = exQ ? clamp(+exQ[1], 0, EXN.length - 1) : (W.ch === 5 && rnd % 2 === 0) ? 7 : rnd % EXN.length;
+  const reach = XK[kind] ? XK[kind].reach : kind === 7 ? 2.5 : 1.15;
   const wasOT = state === 'ot', prevState = state;
   state = 'exec'; document.body.classList.add('cine'); big.textContent = '';
   $('#cineSub').textContent = (mid ? nameOf(L) + ' 탈락 · ' : kW ? (wasOT ? '추가 시간 KO · ' : 'KO · ') : '시간 종료 · ') + (W.title ? '「' + W.title + '」 ' : '') + nameOf(W) + '의 ' + EXN[kind];
   cine_mid = {mid: !!mid, resume: prevState, pauseStart: n};
-  cine = {type: 'exec', kind, t0: n, W, L, wx0: W.x, wz0: W.z, wtx: L.x + dx/d*(kind === 7 ? 2.5 : 1.15), wtz: L.z + dz/d*(kind === 7 ? 2.5 : 1.15), ux: dx/d, uz: dz/d,
-    hit: false, over: false, fling: false, hideL: false, star: false, slowUntil: 0, tOver: [2900, 3200, 2600, 3000, 2900, 3100, 3700, 3900][kind],
+  cine = {type: 'exec', kind, t0: n, W, L, wx0: W.x, wz0: W.z, wtx: L.x + dx/d*reach, wtz: L.z + dz/d*reach, ux: dx/d, uz: dz/d,
+    hit: false, over: false, fling: false, hideL: false, star: false, slowUntil: 0, tOver: XK[kind] ? XK[kind].tOver : [2900, 3200, 2600, 3000, 2900, 3100, 3700, 3900][kind],
     hv: new THREE.Vector3(), hw: new THREE.Vector3(), lp: new THREE.Vector3(), lv: new THREE.Vector3(), lr: new THREE.Vector3()};
   Object.assign(cine, cine_mid);
   sfx.bell();
@@ -1409,10 +1426,314 @@ function shatter(f, c){
     debris.push({m, v: dir.multiplyScalar(3 + Math.random()*4).add(new THREE.Vector3(-c.ux*2, 1.5, -c.uz*2)), w: new THREE.Vector3((Math.random() - .5)*14, (Math.random() - .5)*14, (Math.random() - .5)*14), fy: .06});
   });
 }
+/* ---------- 고퀄 데스 모션 10종 (kind 8~17) ---------- */
+const PG = new THREE.SphereGeometry(1, 8, 6), BXG = new THREE.BoxGeometry(1, 1, 1), TTG = new THREE.TetrahedronGeometry(1);
+let fxT = 0;
+function XM(col, op, add){ return new THREE.MeshBasicMaterial({color: col, transparent: true, opacity: op === undefined ? 1 : op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide}); }
+function fxAdd(m, u, ex){ scene.add(m); const d = Object.assign({m, u, t0: fxT}, ex || {}); debris.push(d); return d; }
+function part(x, y, z, col, size, vx, vy, vz, life, o){
+  o = o || {}; const op = o.op === undefined ? 1 : o.op;
+  const m = new THREE.Mesh(o.geo || PG, XM(col, op, o.add)); m.position.set(x, y, z); m.scale.setScalar(size);
+  if(o.rot) m.rotation.set(Math.random()*6, Math.random()*6, Math.random()*6);
+  return fxAdd(m, (d, t, sdt) => {
+    const k = (t - d.t0)/life; if(k < 0){ d.m.visible = false; return; } if(k >= 1){ d.m.visible = false; return; } d.m.visible = true;
+    d.vy -= (o.g || 0)*sdt; d.m.position.x += d.vx*sdt; d.m.position.y += d.vy*sdt; d.m.position.z += d.vz*sdt;
+    if(o.drag){ const f = Math.exp(-o.drag*sdt); d.vx *= f; d.vy *= f; d.vz *= f; }
+    if(o.floor !== undefined && d.m.position.y < o.floor){ d.m.position.y = o.floor; d.vy *= -.3; d.vx *= .6; d.vz *= .6; }
+    if(o.spin){ d.m.rotation.x += o.spin*sdt; d.m.rotation.z += o.spin*.7*sdt; }
+    const s = o.grow ? size*(1 + k*o.grow) : size*(1 - k*(o.shrink === undefined ? 1 : o.shrink));
+    d.m.scale.setScalar(Math.max(.001, s)); d.m.material.opacity = op*(o.keep ? 1 : 1 - k);
+  }, {vx, vy, vz});
+}
+function ring(x, y, z, col, r0, grow, life, flat){
+  const m = new THREE.Mesh(new THREE.RingGeometry(.7, 1, 48), XM(col, .9, true)); m.position.set(x, y, z); if(flat !== false) m.rotation.x = -Math.PI/2; m.scale.setScalar(r0);
+  return fxAdd(m, (d, t) => { const k = (t - d.t0)/life; if(k >= 1 || k < 0){ d.m.visible = false; return; } d.m.visible = true; d.m.scale.setScalar(r0 + grow*ease(k)); d.m.material.opacity = .9*(1 - k); });
+}
+function cloneFighter(f, c, matFn){
+  f.root.updateMatrixWorld(true);
+  const piv = new THREE.Vector3(c.L.x, 0, c.L.z), g = new THREE.Group(); g.position.copy(piv); scene.add(g);
+  const parts = [];
+  f.root.traverse(o => {
+    if(!o.isMesh) return;
+    let vis = true, p = o; while(p){ if(p.visible === false && p !== f.root){ vis = false; break; } p = p.parent; }
+    if(!vis) return;
+    const m = new THREE.Mesh(o.geometry, matFn(o.material)); o.getWorldPosition(m.position); m.position.sub(piv); o.getWorldQuaternion(m.quaternion); o.getWorldScale(m.scale); g.add(m); parts.push(m);
+  });
+  debris.push({m: g}); f.root.visible = false; c.hideL = true;
+  return {g, parts, piv};
+}
+function explodeParts(cl, cen, push, c){
+  cl.parts.forEach(m => {
+    const wp = new THREE.Vector3(); m.getWorldPosition(wp); const q = new THREE.Quaternion(); m.getWorldQuaternion(q);
+    cl.g.remove(m); m.position.copy(wp); m.quaternion.copy(q); scene.add(m);
+    const dir = wp.clone().sub(cen); dir.y = Math.abs(dir.y) + .4; dir.normalize().multiplyScalar(push*(.6 + Math.random()*.8));
+    debris.push({m, v: dir.add(new THREE.Vector3(-c.ux*2, 1, -c.uz*2)), w: new THREE.Vector3((Math.random() - .5)*12, (Math.random() - .5)*12, (Math.random() - .5)*12), fy: .05});
+  });
+}
+function camAt(px, py, pz, lx, ly, lz){ const j = (Math.random() - .5)*shake*.3; cam.position.set(px + j, py + j*.5, pz); cam.lookAt(lx, ly, lz); }
+const sideCam = (c, r, cy, ly, ox) => { const px = -c.uz, pz = c.ux, mx = c.L.x + c.ux*(ox || 0), mz = c.L.z + c.uz*(ox || 0), rr = r*(1 - (c.zoom || 0)*.28); camAt(mx + px*rr, cy, mz + pz*rr, mx, ly, mz); };
+const armUp = (ar, t, t0, to) => { const q = ease(clamp((t - t0)/400, 0, 1)); ar.rotation.set(lerp(.55, to === undefined ? 3.05 : to, q), 0, 0); return q; };
+const XK = {};
+
+XK[8] = {name: '천벌 번개', tOver: 3600, reach: 2.0, cam: (c, t) => sideCam(c, 5, 1.8, 1.6, .9), pose(c, t, sdt, x){
+  const {ar, fw, fl, L} = x;
+  if(t >= 700){ armUp(ar, t, 700); fw.glow.visible = t < 1350; }
+  if(t >= 850 && !c.s1){ c.s1 = true; tone(60, 1.3, .5, 'sawtooth', {to: 45, dist: true, wet: .6});
+    for(let i = 0; i < 22; i++) part(L.x + (Math.random() - .5)*7, 8.5 + Math.random()*2, L.z + (Math.random() - .5)*7, 0x2a2d36, 1 + Math.random()*.9, (Math.random() - .5)*.3, -.15, (Math.random() - .5)*.3, 2800, {op: .85, grow: .6}); }
+  if(t >= 1150 && t < 1300 && Math.random() < .4){ $('#flash').style.opacity = .25; setTimeout(() => $('#flash').style.opacity = 0, 50); }
+  if(t >= 1300 && !c.hit){
+    c.hit = true;
+    let px = L.x, pz = L.z, py = 13; const pts = [];
+    for(let i = 0; i <= 9; i++){ pts.push(new THREE.Vector3(px, py, pz)); py -= 1.36; px = L.x + (Math.random() - .5)*(i < 8 ? 1 : 0); pz = L.z + (Math.random() - .5)*(i < 8 ? 1 : 0); }
+    pts[pts.length - 1].set(L.x, .8, L.z);
+    for(let i = 0; i < pts.length - 1; i++){
+      const a = pts[i], b = pts[i + 1], len = a.distanceTo(b);
+      [[.07, 0xffffff, 1], [.26, 0x8fd3ff, .5]].forEach(([w, col, op]) => {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(w, w, len, 6), XM(col, op, true));
+        seg.position.copy(a).add(b).multiplyScalar(.5); seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+        fxAdd(seg, (d, tt) => { const k = (tt - d.t0)/550; d.m.visible = k < 1 && Math.sin(tt*.08) > -.5; d.m.material.opacity = op*(1 - k); });
+      });
+    }
+    ring(L.x, .03, L.z, 0x9fe0ff, .4, 4.5, 700);
+    for(let i = 0; i < 34; i++) part(L.x, 1, L.z, 0xd8f3ff, .05, (Math.random() - .5)*8, Math.random()*7, (Math.random() - .5)*8, 750, {add: true, g: 9});
+    c.char = cloneFighter(fl, c, () => new THREE.MeshLambertMaterial({color: 0x1b1b1f, emissive: 0x110800}));
+    sfx.thunder();
+  }
+  if(c.char){
+    const tr = t - 1300;
+    if(tr < 1000){ c.char.g.position.x = c.char.piv.x + Math.sin(tr/16)*.016; if(Math.random() < .35) part(L.x + (Math.random() - .5)*.6, .5 + Math.random()*1.3, L.z + (Math.random() - .5)*.6, 0x5a5c63, .12, 0, 1.3, 0, 1500, {op: .55, grow: 2.2}); if(Math.random() < .15) part(L.x + (Math.random() - .5)*.5, .8 + Math.random(), L.z + (Math.random() - .5)*.5, 0xff8a2a, .04, 0, .6, 0, 500, {add: true}); }
+    else if(!c.crumble){ c.crumble = true; sfx.crumble();
+      c.char.parts.forEach(m => { const wp = new THREE.Vector3(); m.getWorldPosition(wp); c.char.g.remove(m); m.position.copy(wp); const s0 = m.scale.clone(), vx = (Math.random() - .5)*1.2, vz = (Math.random() - .5)*1.2;
+        fxAdd(m, (d, tt, sd) => { const k = clamp((tt - d.t0)/1400, 0, 1); d.vy = (d.vy || 0) - 6*sd; d.m.position.x += vx*sd; d.m.position.z += vz*sd; d.m.position.y = Math.max(.02, d.m.position.y + d.vy*sd); d.m.scale.copy(s0).multiplyScalar(Math.max(.01, 1 - k)); }); });
+      for(let i = 0; i < 44; i++) part(L.x + (Math.random() - .5)*.8, .2 + Math.random()*1.4, L.z + (Math.random() - .5)*.8, 0x2a2a2e, .05 + Math.random()*.05, (Math.random() - .5)*1.6, Math.random()*.6, (Math.random() - .5)*1.6, 2400, {g: 3, floor: .02, keep: true, geo: BXG, rot: true}); }
+  }
+}};
+
+XK[9] = {name: '블랙홀', tOver: 3800, reach: 2.2, cam: (c, t) => sideCam(c, 5.8, 1.9, 1.3, -.4), pose(c, t, sdt, x){
+  const {ar, fw, fl, L} = x;
+  if(t >= 700){ armUp(ar, t, 700, 1.55); fw.glow.visible = t < 2700; }
+  const hx = L.x - c.ux*1.3, hz = L.z - c.uz*1.3, hy = 1.4;
+  if(t >= 1000 && !c.bh){
+    const g = new THREE.Group(); g.position.set(hx, hy, hz); scene.add(g); debris.push({m: g});
+    const core = new THREE.Mesh(new THREE.SphereGeometry(.55, 24, 18), new THREE.MeshBasicMaterial({color: 0x000000}));
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(.78, 24, 18), XM(0x6a2cff, .35, true));
+    const rings = [0x9b5cff, 0xff4fd8, 0x5c8bff].map((col, i) => { const r = new THREE.Mesh(new THREE.TorusGeometry(.85 + i*.28, .05 + i*.02, 8, 48), XM(col, .85, true)); r.rotation.x = Math.PI/2 + (i - 1)*.35; g.add(r); return r; });
+    g.add(core, halo); g.scale.setScalar(.01); c.bh = {g, rings}; sfx.hole();
+  }
+  if(c.bh){
+    const grow = ease(clamp((t - 1000)/500, 0, 1)), shr = c.swal ? ease(clamp((t - c.swal)/450, 0, 1)) : 0;
+    c.bh.g.scale.setScalar(Math.max(.01, grow*(1 - shr)*(1 + Math.sin(t/60)*.04))); c.bh.rings.forEach((r, i) => { r.rotation.z += sdt*(4 + i*2); });
+    if(!c.swal && Math.random() < .7){ const a = Math.random()*6.28, rr = 2.4; part(hx + Math.cos(a)*rr, hy + (Math.random() - .5)*1.6, hz + Math.sin(a)*rr, i2col(), .05, -Math.cos(a)*3.4, 0, -Math.sin(a)*3.4, 700, {add: true}); }
+  }
+  if(t >= 1300 && !c.swal){
+    const k = clamp((t - 1300)/1300, 0, 1), kk = k*k, sp = (1 - k)*.55, an = t/110;
+    fl.root.position.set(lerp(L.x, hx, kk) + Math.cos(an)*sp, lerp(0, hy - .6, kk) + Math.sin(an*.7)*.1, lerp(L.z, hz, kk) + Math.sin(an)*sp);
+    fl.root.rotation.set(k*2, an*(1 + k*3), k*1.5); fl.root.scale.set(Math.max(.01, 1 - kk), 1 + kk*1.7, Math.max(.01, 1 - kk));
+    fl.legL.rotation.x = fl.legR.rotation.x = -.3; fl.armR.rotation.set(2.6, 0, 0); fl.armL.rotation.set(2.6, 0, 0); fl.body.rotation.set(0, 0, 0);
+    if(k >= 1){ c.swal = t; c.hit = true; c.hideL = true; fl.root.visible = false; ring(hx, hy, hz, 0xd9b8ff, .5, 6, 900, false).m.lookAt(cam.position);
+      for(let i = 0; i < 46; i++){ const a = Math.random()*6.28, b = (Math.random() - .5)*3; part(hx, hy, hz, i % 2 ? 0xff7ae6 : 0x9b7bff, .06, Math.cos(a)*6, b, Math.sin(a)*6, 950, {add: true}); } sfx.boom(); }
+  }
+}};
+const i2col = () => [0xc59bff, 0xff8be8, 0x8fb0ff][Math.floor(Math.random()*3)];
+
+XK[10] = {name: '운석 낙하', tOver: 3700, reach: 2.4, pose(c, t, sdt, x){
+  const {ar, fw, fl, L} = x;
+  if(t >= 700){ armUp(ar, t, 700, 2.7); fw.glow.visible = !c.hit; }
+  const sx = L.x - c.ux*7 + c.uz*3, sz = L.z - c.uz*7 - c.ux*3, sy = 16;
+  if(t >= 1100 && !c.met){
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.7, 1), new THREE.MeshLambertMaterial({color: 0x5a3622, emissive: 0x7a1d00}));
+    m.add(new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 12), XM(0xff7a1a, .5, true))); m.position.set(sx, sy, sz); scene.add(m); debris.push({m}); c.met = m; sfx.meteorIn();
+  }
+  if(c.met && !c.hit){
+    const k = clamp((t - 1100)/750, 0, 1), kk = k*k;
+    c.met.position.set(lerp(sx, L.x, kk), lerp(sy, 1.0, kk), lerp(sz, L.z, kk)); c.met.rotation.x += sdt*5; c.met.rotation.y += sdt*3;
+    for(let i = 0; i < 3; i++) part(c.met.position.x + (Math.random() - .5)*.6, c.met.position.y + (Math.random() - .5)*.6, c.met.position.z + (Math.random() - .5)*.6, [0xffd34d, 0xff7a1a, 0xff3b1a][i], .35 + Math.random()*.25, 0, .5, 0, 520, {add: true, grow: .3});
+    if(Math.random() < .5) part(c.met.position.x, c.met.position.y, c.met.position.z, 0x4a4a50, .4, 0, .2, 0, 1400, {op: .5, grow: 2});
+    if(k >= 1){
+      c.hit = true; c.met.visible = false;
+      const boom = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), XM(0xffa63d, .9, true)); boom.position.set(L.x, .8, L.z);
+      fxAdd(boom, (d, tt) => { const q2 = (tt - d.t0)/850; if(q2 >= 1){ d.m.visible = false; return; } d.m.scale.setScalar(.5 + ease(q2)*3.4); d.m.material.opacity = .9*(1 - q2); });
+      ring(L.x, .04, L.z, 0xffc070, .5, 7.5, 950);
+      const crater = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32), new THREE.MeshBasicMaterial({color: 0x15100c, transparent: true, opacity: .85, depthWrite: false})); crater.rotation.x = -Math.PI/2; crater.position.set(L.x, .015, L.z); scene.add(crater); debris.push({m: crater});
+      for(let i = 0; i < 32; i++) part(L.x, .4, L.z, i % 2 ? 0x3b2a20 : 0x1b4f7d, .08 + Math.random()*.1, (Math.random() - .5)*10, 3 + Math.random()*6, (Math.random() - .5)*10, 1800, {g: 9, floor: .05, keep: true, geo: BXG, rot: true, spin: 6});
+      for(let i = 0; i < 44; i++) part(L.x, 1, L.z, i % 2 ? 0xffd34d : 0xff5a1a, .07, (Math.random() - .5)*11, Math.random()*8, (Math.random() - .5)*11, 750, {add: true, g: 6});
+      for(let i = 0; i < 10; i++) part(L.x + (Math.random() - .5)*1.5, .5, L.z + (Math.random() - .5)*1.5, 0x5b5b62, .5, 0, .8, 0, 2200, {op: .6, grow: 2.5});
+      c.fling = true; c.lp.copy(fl.root.position); c.lp.y = .2; c.lv.set(-c.ux*2.6 - c.uz*1.4, 11, -c.uz*2.6 + c.ux*1.4); c.lr.set(6, 3, 8); fl.legL.rotation.x = fl.legR.rotation.x = 0; fl.body.rotation.set(0, 0, 0);
+      sfx.boom(); sfx.crowd();
+    }
+  }
+}};
+
+XK[11] = {name: '절대영도', tOver: 3600, reach: 1.7, pose(c, t, sdt, x){
+  const {ar, fw, fl, L} = x;
+  if(t >= 700 && t < 1600) armUp(ar, t, 700, 1.5);
+  if(t >= 900 && !c.ice){
+    const ice = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.95, 1.15), new THREE.MeshLambertMaterial({color: 0xa8e4ff, transparent: true, opacity: .42, emissive: 0x2a6f9a, depthWrite: false}));
+    ice.position.set(L.x, .95, L.z); ice.rotation.y = Math.atan2(c.ux, c.uz); ice.scale.set(1, .01, 1); scene.add(ice); debris.push({m: ice}); c.ice = ice;
+    c.spikes = [];
+    for(let i = 0; i < 12; i++){ const a = i/12*6.28, sp = new THREE.Mesh(new THREE.ConeGeometry(.12, .7 + Math.random()*.6, 6), new THREE.MeshLambertMaterial({color: 0xd6f3ff, transparent: true, opacity: .85, emissive: 0x3a86b8})); sp.position.set(L.x + Math.cos(a)*.8, .2, L.z + Math.sin(a)*.8); sp.rotation.set(Math.sin(a)*.5, 0, -Math.cos(a)*.5); sp.scale.setScalar(.01); scene.add(sp); debris.push({m: sp}); c.spikes.push(sp); }
+    sfx.freeze();
+  }
+  if(c.ice && !c.hit){ const g = ease(clamp((t - 900)/500, 0, 1)); c.ice.scale.set(1, Math.max(.01, g), 1); c.ice.position.y = .975*g; c.spikes.forEach((s, i) => s.scale.setScalar(Math.max(.01, ease(clamp((t - 950 - i*30)/350, 0, 1)))));
+    if(Math.random() < .4) part(L.x + (Math.random() - .5)*1.6, Math.random()*2, L.z + (Math.random() - .5)*1.6, 0xeaf8ff, .03, 0, .3, 0, 900, {add: true}); }
+  if(t >= 1350 && !c.frozen) c.frozen = cloneFighter(fl, c, () => new THREE.MeshLambertMaterial({color: 0x8fcff5, emissive: 0x1d4f73}));
+  if(t >= 1600 && t < 2200){ const q = (t - 1600)/600, e2 = ease(Math.min(1, q*2)); x.wx = lerp(c.wtx, L.x + c.ux*1.05, e2); x.wz = lerp(c.wtz, L.z + c.uz*1.05, e2); ar.rotation.set(q < .7 ? lerp(1.5, 2.1, q/.7) : lerp(2.1, 1.2, (q - .7)/.3), 0, 0); }
+  else if(t >= 2200){ x.wx = L.x + c.ux*1.05; x.wz = L.z + c.uz*1.05; ar.rotation.set(1.2, 0, 0); }
+  if(t >= 2150 && !c.hit){
+    c.hit = true; sfx.shatter(); sfx.crack();
+    [c.ice, ...c.spikes].forEach(m => m.visible = false);
+    if(c.frozen) explodeParts(c.frozen, new THREE.Vector3(L.x, .9, L.z), 5, c);
+    for(let i = 0; i < 50; i++) part(L.x + (Math.random() - .5)*.9, .2 + Math.random()*1.7, L.z + (Math.random() - .5)*.9, i % 3 ? 0xbfeaff : 0xffffff, .08 + Math.random()*.13, (Math.random() - .5)*8 - c.ux*2, 1 + Math.random()*5, (Math.random() - .5)*8 - c.uz*2, 2200, {g: 9, floor: .04, keep: true, geo: TTG, rot: true, spin: 8, op: .85});
+    ring(L.x, .03, L.z, 0xcff2ff, .4, 4.5, 700);
+  }
+}};
+
+XK[12] = {name: '인간 불꽃놀이', tOver: 4100, reach: 2.4, cam: (c, t) => { const px = -c.uz, pz = c.ux, y = c.rkY || 0; camAt(c.L.x + px*6.8 + c.ux*1.5, Math.min(1.6 + y*.45, 7), c.L.z + pz*6.8 + c.uz*1.5, c.L.x, 1 + y*.85, c.L.z); }, pose(c, t, sdt, x){
+  const {ar, al, fl, L} = x;
+  if(t >= 700){ const q = ease(clamp((t - 700)/500, 0, 1)); ar.rotation.set(lerp(.55, 2.9, q), 0, 0); al.rotation.set(lerp(.75, 2.9, q), 0, 0); }
+  if(t >= 900 && !c.rk){ c.rk = true; sfx.rumble(); }
+  if(t >= 900 && !c.hit){
+    fl.root.position.set(L.x + Math.sin(t/16)*.03, 0, L.z); fl.legL.rotation.x = fl.legR.rotation.x = 0; fl.body.rotation.set(0, 0, 0); fl.armR.rotation.set(0, 0, .3); fl.armL.rotation.set(0, 0, -.3);
+    if(Math.random() < .55) part(L.x + (Math.random() - .5)*.6, .1, L.z + (Math.random() - .5)*.6, 0x9a9aa3, .2, (Math.random() - .5)*2.2, .4, (Math.random() - .5)*2.2, 1300, {op: .6, grow: 2.5});
+    if(t > 1300 && Math.random() < .5) part(L.x + (Math.random() - .5)*.2, .05, L.z + (Math.random() - .5)*.2, 0xffb03a, .12, 0, -1, 0, 250, {add: true, grow: 1});
+  }
+  if(t >= 1700 && !c.hit){ c.hit = true; c.launchT = t; sfx.launch(); ring(L.x, .03, L.z, 0xffd27a, .4, 3.5, 600); }
+  if(c.launchT && !c.pop){
+    const tr = (t - c.launchT)/1000, y = 7*tr*tr + 1.5*tr;
+    fl.root.position.set(L.x + Math.sin(t/40)*.04, y, L.z); fl.root.rotation.set(0, tr*8, 0);
+    fl.legL.rotation.x = fl.legR.rotation.x = 0; fl.armR.rotation.set(0, 0, .2); fl.armL.rotation.set(0, 0, -.2); fl.body.rotation.set(0, 0, 0);
+    for(let i = 0; i < 3; i++) part(L.x + (Math.random() - .5)*.25, y - .05, L.z + (Math.random() - .5)*.25, [0xffffff, 0xffd34d, 0xff7a1a][i], .22 - i*.04, (Math.random() - .5)*.8, -6 - Math.random()*3, (Math.random() - .5)*.8, 420, {add: true, grow: .8});
+    if(Math.random() < .6) part(L.x, y - .3, L.z, 0x8d8d95, .25, (Math.random() - .5)*.6, -.5, (Math.random() - .5)*.6, 1700, {op: .5, grow: 3});
+    c.rkY = y;
+    if(tr >= 1.25){ c.pop = true; c.hideL = true; fl.root.visible = false; sfx.fireworks();
+      const cols = [0xff4f6d, 0xffd34d, 0x4fd2ff, 0x9bff6a, 0xd17bff, 0xffffff];
+      [[0, 0, 0, 0], [1.7, .9, 1, 230], [-1.5, .5, -1.2, 460]].forEach(([ox, oy, oz, at], bi) => {
+        for(let i = 0; i < 70; i++){ const th = Math.random()*6.28, ph = Math.acos(2*Math.random() - 1), sp = 5 + Math.random()*2, col = cols[(bi*2 + (i % 3)) % cols.length];
+          const d = part(L.x + ox, y + oy, L.z + oz, col, .08, Math.sin(ph)*Math.cos(th)*sp, Math.cos(ph)*sp, Math.sin(ph)*Math.sin(th)*sp, 1600, {add: true, g: 2.5, drag: 1.2, shrink: .6}); d.t0 += at; } });
+    }
+  }
+}};
+
+XK[13] = {name: '천상의 뿅망치', tOver: 3700, reach: 2.3, cam: (c, t) => sideCam(c, 7, 2.6, 1.8, 1.6), pose(c, t, sdt, x){
+  const {ar, fw, fl, L} = x, D = 4.43;
+  if(t >= 700){ armUp(ar, t, 700); fw.glow.visible = t < 1700; }
+  if(t >= 900 && !c.mal){
+    const w = new THREE.Vector3(c.ux*4.6 + c.uz*1.2, 0, c.uz*4.6 - c.ux*1.2).normalize();
+    const g = new THREE.Group(); g.position.set(L.x + w.x*D, 0, L.z + w.z*D);
+    const h = makeHammer(); h.scale.setScalar(5.4); h.rotation.y = Math.atan2(w.x, w.z); g.add(h);
+    c.malAx = new THREE.Vector3(0, 1, 0).cross(new THREE.Vector3(-w.x, 0, -w.z)).normalize();
+    scene.add(g); debris.push({m: g}); c.mal = g; sfx.summonBig();
+  }
+  if(c.mal){
+    let th, sc = 1;
+    if(t < 1500){ sc = ease(clamp((t - 900)/500, 0, 1)); th = -.3*ease(clamp((t - 1100)/400, 0, 1)); }
+    else if(!c.hit){
+      const q = clamp((t - 1500)/220, 0, 1); th = lerp(-.3, 1.435, q*q*q);
+      if(!c.whoosh){ c.whoosh = true; sfx.swoosh(2); }
+      if(q >= 1){ c.hit = true; c.hitAt = t; sfx.splat(); sfx.squeak(); ring(L.x, .03, L.z, 0xffffff, .5, 5.5, 700);
+        const crack = new THREE.Mesh(new THREE.CircleGeometry(1.3, 24), new THREE.MeshBasicMaterial({color: 0x0d0f15, transparent: true, opacity: .8, depthWrite: false})); crack.rotation.x = -Math.PI/2; crack.position.set(L.x, .012, L.z); scene.add(crack); debris.push({m: crack});
+        for(let i = 0; i < 26; i++) part(L.x, .3, L.z, 0x1b4f7d, .1 + Math.random()*.08, (Math.random() - .5)*8, 3 + Math.random()*4, (Math.random() - .5)*8, 1700, {g: 9, floor: .05, keep: true, geo: BXG, rot: true, spin: 7});
+        for(let i = 0; i < 8; i++) part(L.x + (Math.random() - .5)*.6, 1.6, L.z + (Math.random() - .5)*.6, 0xfff27a, .1, (Math.random() - .5)*3, 2 + Math.random()*2, (Math.random() - .5)*3, 900, {add: true, geo: TTG, spin: 10}); }
+    } else { const j = t - c.hitAt; th = 1.435 - .13*Math.abs(Math.sin(j/90))*Math.exp(-j/420); }
+    c.mal.quaternion.setFromAxisAngle(c.malAx, th); c.mal.scale.setScalar(Math.max(.01, sc));
+  }
+  if(c.hit){ const k = clamp((t - c.hitAt)/100, 0, 1); fl.root.position.y = -.36 - .6*k; fl.root.scale.set(1 + .35*k, 1 - .55*k, 1 + .35*k); }
+}};
+
+XK[14] = {name: '용오름 토네이도', tOver: 4000, reach: 2.2, cam: (c, t) => { if(c.fung) return false; const k = clamp((t - 1300)/1300, 0, 1); const px = -c.uz, pz = c.ux; camAt(c.L.x + px*5.4 + c.ux*1.2, 1.6 + k*1.3, c.L.z + pz*5.4 + c.uz*1.2, c.L.x, 1.2 + k*2.6, c.L.z); }, pose(c, t, sdt, x){
+  const {ar, fw, fl, L} = x;
+  if(t >= 700 && t < 1700){ const q = (t - 700)/1000; fw.body.rotation.set(0, -ease(q)*Math.PI*6, 0); ar.rotation.set(1.5, -.3, 0); fw.glow.visible = true; }
+  if(t >= 1000 && !c.tor){
+    const g = new THREE.Group(); g.position.set(L.x, 0, L.z); scene.add(g); debris.push({m: g}); c.tor = {g, rings: []};
+    for(let i = 0; i < 12; i++){ const r = new THREE.Mesh(new THREE.TorusGeometry(.35 + i*.13, .07 + i*.012, 6, 28), XM(i % 2 ? 0xdde1ea : 0xa9b1bf, .55)); r.rotation.x = Math.PI/2; r.position.y = i*.38; g.add(r); c.tor.rings.push(r); }
+    sfx.wind();
+  }
+  if(c.tor){
+    const grow = ease(clamp((t - 1000)/500, 0, 1)), fade = c.fung ? clamp((t - c.fung)/700, 0, 1) : 0;
+    c.tor.g.scale.set(Math.max(.01, grow*(1 + fade)), Math.max(.01, grow), Math.max(.01, grow*(1 + fade)));
+    c.tor.rings.forEach((r, i) => { r.rotation.z += sdt*(9 - i*.4); r.position.x = Math.sin(t/200 + i*.6)*.04*i; r.position.z = Math.cos(t/230 + i*.5)*.04*i; r.material.opacity = .55*(1 - fade); });
+    if(!c.fung && Math.random() < .75){ const a = Math.random()*6.28, hh = Math.random()*4, rr = .4 + hh*.3; part(L.x + Math.cos(a)*rr, hh, L.z + Math.sin(a)*rr, 0x8b7d6b, .06, -Math.sin(a)*5, 1.5, Math.cos(a)*5, 700, {geo: BXG, rot: true, spin: 10}); }
+  }
+  if(t >= 1300 && !c.fung){
+    const k = clamp((t - 1300)/1300, 0, 1), an = t/90*(1 + k*2), rr = .25 + k*.35;
+    fl.root.position.set(L.x + Math.cos(an)*rr, k*3.6, L.z + Math.sin(an)*rr); fl.root.rotation.set(Math.sin(an)*.5, an*2, Math.cos(an)*.5);
+    fl.legL.rotation.x = .4; fl.legR.rotation.x = -.4; fl.armR.rotation.set(2.5, 0, 0); fl.armL.rotation.set(2.5, 0, 0); fl.body.rotation.set(0, 0, 0);
+    if(k >= 1){ c.fung = t; c.hit = true; c.fling = true; c.lp.copy(fl.root.position); c.lv.set(-c.ux*7 + c.uz*2, 5, -c.uz*7 - c.ux*2); c.lr.set(8, 10, 6); sfx.swoosh(2); sfx.crowd(); }
+  }
+}};
+
+XK[15] = {name: '골인 슈팅', tOver: 3900, reach: 2.6, cam: (c, t) => { const px = -c.uz, pz = c.ux, gx = c.L.x - c.ux*6.5, gz = c.L.z - c.uz*6.5, mx = c.L.x*.6 + gx*.4, mz = c.L.z*.6 + gz*.4, b = c.L.fighter.root.position, k = c.kickT ? clamp((t - c.kickT)/500, 0, 1) : 0; camAt(mx + px*7.8, 2.6, mz + pz*7.8, lerp(c.L.x, b.x, k), lerp(1, b.y + .4, k), lerp(c.L.z, b.z, k)); }, pose(c, t, sdt, x){
+  const {ar, al, fw, fl, L} = x;
+  const gx = L.x - c.ux*6.5, gz = L.z - c.uz*6.5;
+  if(!c.goal){
+    const g = new THREE.Group(); g.position.set(gx, -1.2, gz); g.rotation.y = Math.atan2(c.ux, c.uz);
+    const pm = new THREE.MeshLambertMaterial({color: 0xffffff});
+    const post = px => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 2.6, 10), pm); p.position.set(px, 1.3, 0); return p; };
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 4.2, 10), pm); bar.rotation.z = Math.PI/2; bar.position.set(0, 2.6, 0);
+    const net = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 1.4, 12, 8, 4), new THREE.MeshBasicMaterial({color: 0xffffff, wireframe: true, transparent: true, opacity: .4})); net.position.set(0, 1.3, -.7);
+    g.add(post(-2.1), post(2.1), bar, net); scene.add(g); debris.push({m: g}); c.goal = {g, net};
+  }
+  if(t >= 600 && !c.hit){ const q = ease(clamp((t - 600)/500, 0, 1)); fl.root.scale.setScalar(1 - q*.42); fl.body.rotation.set(1.2*q, 0, 0); fl.legL.rotation.x = fl.legR.rotation.x = -2.2*q; fl.armR.rotation.set(-.5*q, 0, 0); fl.armL.rotation.set(-.5*q, 0, 0); fl.root.position.y = -.36 + q*.25; if(q >= 1 && !c.ballS){ c.ballS = true; tone(300, .15, .3, 'triangle', {to: 600}); } }
+  if(t >= 1000 && t < 1600){ const q = (t - 1000)/600; x.wx = lerp(c.wtx, L.x + c.ux*.75, ease(q)); x.wz = lerp(c.wtz, L.z + c.uz*.75, ease(q)); fw.legL.rotation.x = Math.sin(t/60)*.7; fw.legR.rotation.x = -Math.sin(t/60)*.7; if(q > .7){ fw.legR.rotation.x = lerp(.9, -1.7, (q - .7)/.3); fw.legL.rotation.x = .2; } ar.rotation.set(.3, 0, .4); al.rotation.set(.3, 0, -.4); }
+  else if(t >= 1600){ x.wx = L.x + c.ux*.75; x.wz = L.z + c.uz*.75; fw.legR.rotation.x = lerp(-1.7, 0, clamp((t - 1600)/500, 0, 1)); ar.rotation.set(.3, 0, .4); al.rotation.set(.3, 0, -.4); }
+  if(t >= 1560 && !c.hit){ c.hit = true; c.kickT = t; c.kp = new THREE.Vector3(L.x, .35, L.z); sfx.kick(); sfx.bonk(); }
+  if(c.kickT){
+    const k = clamp((t - c.kickT)/900, 0, 1), tx = gx + c.ux*.4, tz = gz + c.uz*.4, ty = .2;
+    if(!c.goalT){ fl.root.position.set(lerp(c.kp.x, tx, k), lerp(c.kp.y, ty, k) + Math.sin(k*Math.PI)*3.2, lerp(c.kp.z, tz, k)); fl.root.rotation.x += sdt*14; fl.root.rotation.z += sdt*6;
+      if(Math.random() < .6) part(fl.root.position.x, fl.root.position.y + .3, fl.root.position.z, 0xffffff, .12, 0, 0, 0, 450, {op: .6, grow: 1}); }
+    if(k >= 1 && !c.goalT){ c.goalT = t; big.textContent = 'GOAL!!'; sfx.crowd(); sfx.whistle(); const cols = [0xff4f6d, 0xffd34d, 0x4fd2ff, 0x9bff6a]; for(let i = 0; i < 50; i++) part(gx, 2.4, gz, cols[i % 4], .06, (Math.random() - .5)*6, 3 + Math.random()*4, (Math.random() - .5)*6, 2200, {g: 4, drag: 1, geo: BXG, rot: true, spin: 8}); }
+    if(c.goalT){ const j = t - c.goalT, s2 = 1 - Math.exp(-j/200); c.goal.net.scale.z = 1 + .6*Math.exp(-j/300)*Math.abs(Math.cos(j/80)); fl.root.position.set(tx - c.ux*.7*s2, Math.max(-1.2 + .25, ty - j/700), tz - c.uz*.7*s2); }
+  }
+}};
+
+XK[16] = {name: '풍선 펑!', tOver: 3800, reach: 1.8, cam: (c, t) => { const f2 = ease(clamp((t - 1500)/900, 0, 1)), px = -c.uz, pz = c.ux; camAt(c.L.x + px*5.6 + c.ux, 1.6 + f2*.9, c.L.z + pz*5.6 + c.uz, c.L.x + c.ux*.6, 1.1 + f2*2.7, c.L.z + c.uz*.6); }, pose(c, t, sdt, x){
+  const {ar, fw, fl, L} = x;
+  if(t >= 700 && t < 2150) armUp(ar, t, 700, 1.5);
+  if(t >= 800 && !c.hit){
+    const k = ease(clamp((t - 800)/900, 0, 1)), f2 = ease(clamp((t - 1500)/900, 0, 1));
+    fl.root.scale.set(1 + k*1.3, 1 + k*.75, 1 + k*1.3); fl.root.position.set(L.x + Math.sin(t/300)*.3*f2, -.36 + k*.36 + f2*3.2 + Math.sin(t/180)*.08*f2, L.z + Math.cos(t/340)*.2*f2);
+    fl.root.rotation.set(0, Math.atan2(-c.ux, -c.uz), Math.sin(t/260)*.2*f2); fl.legL.rotation.x = fl.legR.rotation.x = -1.45*(1 - k); fl.body.rotation.set(.3*(1 - k), 0, 0); fl.armR.rotation.set(.2, 0, .9*k); fl.armL.rotation.set(.2, 0, -.9*k);
+    if(!c.inf){ c.inf = true; tone(220, 1.2, .2, 'triangle', {to: 660}); }
+    c.bp = fl.root.position.clone();
+  }
+  if(t >= 2150 && t < 2750){ const q = (t - 2150)/600, e2 = ease(Math.min(1, q*1.6)); x.wy = 4*2.6*q*(1 - q); x.wx = lerp(c.wtx, L.x + c.ux*.6, e2); x.wz = lerp(c.wtz, L.z + c.uz*.6, e2); ar.rotation.set(q < .5 ? lerp(1.5, 2.8, q*2) : 2.8, 0, 0); fw.glow.visible = true; fw.legL.rotation.x = fw.legR.rotation.x = -.5; }
+  else if(t >= 2750){ x.wx = L.x + c.ux*.6; x.wz = L.z + c.uz*.6; ar.rotation.set(lerp(2.8, .55, clamp((t - 2750)/300, 0, 1)), 0, 0); }
+  if(t >= 2440 && !c.hit){
+    c.hit = true; c.hideL = true; fl.root.visible = false; sfx.pop();
+    const p = c.bp || new THREE.Vector3(L.x, 3, L.z), cols = [0xff4f6d, 0xffd34d, 0x4fd2ff, 0x9bff6a, 0xd17bff, 0xff9a3d];
+    for(let i = 0; i < 100; i++) part(p.x, p.y + 1, p.z, cols[i % cols.length], .06 + Math.random()*.05, (Math.random() - .5)*7, Math.random()*5, (Math.random() - .5)*7, 3000, {g: 3, drag: 1.5, geo: BXG, rot: true, spin: 9, floor: .02, keep: true});
+    for(let i = 0; i < 14; i++) part(p.x, p.y + 1, p.z, 0xf2f2f2, .3, (Math.random() - .5)*4, Math.random()*3, (Math.random() - .5)*4, 900, {add: true, grow: 1.5, op: .6});
+    ring(p.x, p.y + 1, p.z, 0xffffff, .4, 4, 500, false).m.lookAt(cam.position);
+  }
+}};
+
+XK[17] = {name: '파멸의 기공파', tOver: 3700, reach: 3.2, cam: (c, t) => { const k = c.beamT ? clamp((t - c.beamT)/900, 0, 1) : 0, mx = c.L.x + c.ux*1.6 - c.ux*k*2.5, mz = c.L.z + c.uz*1.6 - c.uz*k*2.5, px = -c.uz, pz = c.ux, r = 6.3*(1 - (c.zoom || 0)*.25); camAt(mx + px*r, 1.7, mz + pz*r, mx, 1.2, mz); }, pose(c, t, sdt, x){
+  const {ar, al, fw, fl, L} = x;
+  if(t >= 700){ const q = ease(clamp((t - 700)/400, 0, 1)); ar.rotation.set(lerp(.55, 1.55, q), lerp(0, .25, q), 0); al.rotation.set(lerp(.75, 1.55, q), lerp(.15, -.25, q), 0); }
+  const ox = x.wx - c.ux*.9, oz = x.wz - c.uz*.9, oy = 1.35;
+  if(t >= 900 && !c.orb){ const m = new THREE.Mesh(new THREE.SphereGeometry(.3, 20, 16), XM(0xbfe9ff, .9, true)); m.add(new THREE.Mesh(new THREE.SphereGeometry(.16, 16, 12), XM(0xffffff, 1, true))); m.position.set(ox, oy, oz); m.scale.setScalar(.01); scene.add(m); debris.push({m}); c.orb = m; sfx.charge(); }
+  if(c.orb && !c.hit){ const g = ease(clamp((t - 900)/650, 0, 1)); c.orb.scale.setScalar(Math.max(.01, g*(1.6 + Math.sin(t/30)*.15))); c.orb.position.set(ox, oy, oz);
+    if(Math.random() < .85){ const a = Math.random()*6.28, b = Math.random()*6.28, r = 1.7, px = ox + Math.cos(a)*Math.sin(b)*r, py = oy + Math.cos(b)*r, pz = oz + Math.sin(a)*Math.sin(b)*r; part(px, py, pz, 0x9fdcff, .04, (ox - px)*3, (oy - py)*3, (oz - pz)*3, 330, {add: true, shrink: .3}); } }
+  if(t >= 1600 && !c.hit){
+    c.hit = true; c.beamT = t; sfx.beam();
+    const len = 16, beam = new THREE.Group(); beam.position.set(ox, oy, oz);
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, len, 20, 1, true), XM(0x7fd0ff, .55, true)); outer.position.y = len/2;
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, len, 14, 1, true), XM(0xffffff, .95, true)); inner.position.y = len/2;
+    beam.add(outer, inner); beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-c.ux, 0, -c.uz)); scene.add(beam); debris.push({m: beam}); c.beam = beam;
+    c.fling = true; c.lp.copy(fl.root.position); c.lp.y = .3; c.lv.set(-c.ux*9, 1.5, -c.uz*9); c.lr.set(0, 0, 0); fl.legL.rotation.x = fl.legR.rotation.x = .3; fl.body.rotation.set(-.6, 0, 0); fl.armR.rotation.set(2.6, 0, 0); fl.armL.rotation.set(2.6, 0, 0);
+  }
+  if(c.beam){ const j = t - c.beamT, k = clamp(j/1100, 0, 1), w = (1 - k)*(1 + Math.sin(j/25)*.12);
+    c.beam.scale.set(Math.max(.01, w), 1, Math.max(.01, w)); c.beam.visible = k < 1; c.orb.scale.setScalar(Math.max(.01, 1.6*(1 - k)));
+    if(!c.dis && j > 350){ c.dis = cloneFighter(fl, c, () => new THREE.MeshBasicMaterial({color: 0xcfefff, transparent: true, opacity: 1})); c.fling = false; } }
+  if(c.dis){ const j = t - c.beamT - 350, k = clamp(j/950, 0, 1); c.dis.g.position.x -= c.ux*sdt*3*(1 - k); c.dis.g.position.z -= c.uz*sdt*3*(1 - k); c.dis.parts.forEach(m => { m.material.opacity = 1 - k; }); c.dis.g.scale.setScalar(1 + k*.3);
+    if(k < 1 && Math.random() < .9){ const p = c.lp.clone().add(c.dis.g.position).sub(c.dis.piv); part(p.x + (Math.random() - .5)*.8, .3 + Math.random()*1.6, p.z + (Math.random() - .5)*.8, 0xbfe9ff, .05, -c.ux*2 + (Math.random() - .5), Math.random()*2, -c.uz*2 + (Math.random() - .5), 900, {add: true}); } }
+}};
+for(let k = 8; k <= 17; k++) EXN[k] = XK[k].name;
+
 function poseExec(n, dt){
   const c = cine, W = c.W, L = c.L, fw = fighterOf(W), fl = fighterOf(L);
   let sc = 1; if(c.hitReal){ const r = n - c.hitReal; sc = r < 200 ? 0 : r < 1200 ? .3 : 1; }
-  c.tt = (c.tt || 0) + dt*1000*sc; const t = c.tt;
+  c.tt = (c.tt || 0) + dt*1000*sc; const t = c.tt; fxT = t;
   c.zoom = (c.zoom || 0) * Math.exp(-dt*2.5);
   if(!fw || !fl) return;
   fw.root.visible = true; if(!c.hideL) fl.root.visible = true;
@@ -1546,6 +1867,8 @@ function poseExec(n, dt){
       }
       sfx.fart(); hitFlash(.35);
     }
+  } else if(XK[c.kind]){
+    const cx = {fw, fl, ar, al, W, L, wx, wz, wy}; XK[c.kind].pose(c, t, sdt, cx); wx = cx.wx; wz = cx.wz; wy = cx.wy;
   } else {
     if(t >= 700 && t < 1500){ q = (t - 700)/800; fw.body.rotation.set(0, -ease(q)*Math.PI*4, 0); ar.rotation.set(1.5, -.4, 0); fw.glow.visible = true; wy = Math.sin(q*Math.PI)*.3; }
     else if(t >= 1500) ar.rotation.set(1.5, .6, 0);
@@ -1564,7 +1887,9 @@ function poseExec(n, dt){
     if(c.lp.y < fy && c.lv.y < 0){ c.lp.y = fy; c.lv.y *= -.3; c.lv.x *= .7; c.lv.z *= .7; c.lr.multiplyScalar(.7); }
     fl.root.position.copy(c.lp); fl.root.rotation.x += c.lr.x*sdt; fl.root.rotation.y += c.lr.y*sdt; fl.root.rotation.z += c.lr.z*sdt;
   }
+  fxT = t;
   for(const d of debris){
+    if(d.u){ d.u(d, t, sdt); continue; }
     if(d.v) stepDebris(d, sdt);
     else if(d.ring){ const k = (t - d.t0)/700; d.m.scale.setScalar(1 + k*8); d.m.material.opacity = Math.max(0, .8*(1 - k)); }
     else if(d.fade){ const k = (t - d.t0)/700; d.m.material.opacity = Math.max(0, 1 - k); d.m.scale.set(1 + k*4, 1, 1 + k*4); d.m.visible = k < 1; }
@@ -1578,6 +1903,7 @@ function poseExec(n, dt){
 }
 function cineCam(n){
   const c = cine, t = c.type === 'exec' ? (c.tt || 0) : n - c.t0;
+  if(c.type === 'exec' && XK[c.kind] && XK[c.kind].cam && XK[c.kind].cam(c, t) !== false) return;
   if(c.type === 'oti'){
     const al = allEnts().filter(e => hpOf(e) > 0); let cx = 0, cz = 0; al.forEach(e => { cx += e.x; cz += e.z; }); cx /= al.length || 1; cz /= al.length || 1;
     const a = c.a0 + t/1000*.55, r = 4.6 - t/OTI_MS*.8;
@@ -1684,7 +2010,7 @@ function loop(){
   /* 상대들 */
   const ex = state === 'exec' && cine ? cine : null;
   if(!frozen) others.forEach(o => { if(o.fighter && o.fighter.root.visible && !o.execDone && !(ex && (o === ex.W || o === ex.L))) animFighter(o, n, dt); });
-  if(!(cine && cine.type === 'exec')) for(const d of debris) if(d.v) stepDebris(d, dt);
+  if(!(cine && cine.type === 'exec')){ fxT += dt*1000; for(const d of debris){ if(d.u) d.u(d, fxT, dt); else if(d.v) stepDebris(d, dt); } }
   if(me.fighter){
     const showMe = (state === 'oti' || state === 'exec' || state === 'lobby' || (state === 'ko' && cine)) && !(cine && cine.hideL && cine.L === me);
     me.fighter.root.visible = showMe;
