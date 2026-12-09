@@ -37,6 +37,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #ops{display:grid;gap:6px}.opr{transition:opacity .3s}.opr .hp{direction:rtl}.opr .st{margin-left:auto;direction:rtl}
 #ops .opr:nth-child(2) .bar.hp{height:10px}
 .st{height:5px;margin-top:4px;width:70%}.st i{background:var(--gold)}
+.bar.regen{box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 0 10px 2px rgba(61,220,132,.75)}
 #score{font:30px/1 'Black Han Sans',sans-serif;color:var(--gold);text-shadow:0 2px 8px #000;padding-top:4px;white-space:nowrap}
 #vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 40px rgba(226,30,40,.85);opacity:0;transition:opacity .35s}
 #big{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font:clamp(64px,16vw,150px)/1 'Black Han Sans',sans-serif;color:var(--gold);text-shadow:0 6px 30px rgba(0,0,0,.8),0 0 2px #000}
@@ -92,6 +93,22 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .seg{display:inline-flex;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.18)}.seg .btn{border:0;border-radius:0;padding:0 14px}.seg .btn.on{background:#e8e2d4;color:#16181f}
 .help{grid-column:1/-1;font-size:13px;opacity:.7;margin:0;line-height:1.6}
 #portrait{color:var(--gold);font-weight:700;font-size:13px}
+#plist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+#plist li{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+#plist li i{width:12px;height:12px;border-radius:50%;flex:none}
+#plist li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#plist li b{margin-left:auto;font-size:12px;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.1);white-space:nowrap}
+#plist li b.ok{background:#3ddc84;color:#0b1a10}
+.nk{display:flex;gap:8px;align-items:center;margin-top:10px}
+.nk label{font-size:13px;opacity:.75;white-space:nowrap}
+.nk input{flex:1;min-height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:var(--ink);font:700 16px 'Noto Sans KR',sans-serif;padding:0 12px;width:100%}
+.nk input:focus{outline:2px solid var(--gold)}
+#bReady.on{background:#3ddc84}
+#scan{background:#000}
+#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sframe{position:absolute;left:50%;top:50%;width:min(62vw,62vh);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--gold);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.sbar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:0 16px}
+#scanT{font-weight:700;text-shadow:0 1px 4px #000}
 @media(max-width:600px){.pn{grid-template-columns:minmax(0,1fr)}.qrb{grid-row:2}}
 @media(max-height:460px){.pn{grid-template-columns:minmax(0,1fr) auto}.pn h1{font-size:30px}.help{display:none}}
 #koT{font:clamp(56px,12vw,96px)/1 'Black Han Sans',sans-serif;margin:0}
@@ -106,18 +123,26 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <p id="lobbySub"></p>
       <div id="conn"><i></i><span id="connT">연결 중…</span></div>
       <div id="lobbyMsg" style="font-size:14px;margin-top:6px;opacity:.85"></div>
+      <ul id="plist"></ul>
+      <div class="nk"><label for="nick">닉네임</label><input id="nick" maxlength="10" autocomplete="off" placeholder="닉네임"><button class="btn pri" id="bReady">준비</button></div>
       <div id="portrait" hidden>폰을 가로로 돌리면 더 잘 보여요</div>
     </div>
     <div class="qrb"><div id="qr"></div><div class="code" id="codeT"></div></div>
     <div class="row">
       <span class="seg" role="group" aria-label="대전 방식"><button class="btn tg" data-t="d">1:1</button><button class="btn tg" data-t="s">3인 서바이벌</button></span>
       <span class="seg" role="group" aria-label="봇 난이도"><button class="btn sg" data-lv="0">쉬움</button><button class="btn sg on" data-lv="1">보통</button><button class="btn sg" data-lv="2">어려움</button></span>
-      <button class="btn pri" id="bBot">봇과 연습</button>
+      <button class="btn" id="bBot">봇과 연습</button>
+      <button class="btn" id="bScan">QR 찍어서 입장</button>
       <button class="btn" id="bCopy">링크 복사</button>
       <button class="btn" id="bFs">전체 화면</button>
     </div>
-    <p class="help">3인 서바이벌은 위에서 방식을 바꾸면 새 방 QR이 나오고, 셋이 모이면 자동 시작해요. 베기는 상대가 정면 가까이 있을 때 맞아요. 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 회사 와이파이에서 연결이 안 되면 한 폰을 LTE로 바꿔보세요.</p>
+    <p class="help">다른 폰에서 'QR 찍어서 입장'으로 이 QR을 찍고, 모두 준비를 누르면 시작해요. 5초 동안 안 맞으면 체력이 조금씩 차요. 베기는 상대가 정면 가까이 있을 때 맞아요. 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 회사 와이파이에서 연결이 안 되면 한 폰을 LTE로 바꿔보세요.</p>
   </div>
+</div>
+<div class="ov" id="scan" hidden>
+  <video id="scanV" playsinline muted autoplay></video>
+  <div class="sframe"></div>
+  <div class="sbar"><div id="scanT">상대 폰 화면의 QR을 네모 안에 맞춰주세요</div><button class="btn pri" id="bScanX">닫기</button></div>
 </div>
 <div class="ov" id="iosG" hidden>
   <div class="pn gpn">
@@ -186,7 +211,7 @@ document.querySelectorAll('.tg').forEach(b => {
 });
 $('#bBot').textContent = CAP > 2 ? '봇 2명과 서바이벌' : '봇과 연습';
 $('#lobbyTitle').textContent = CAP > 2 ? '링 서바이벌' : '링 듀얼';
-$('#lobbySub').textContent = CAP > 2 ? '셋이 한 링에, 마지막까지 서 있는 사람이 승리. 다른 두 폰으로 QR을 찍으면 셋 다 모였을 때 바로 시작해요.' : '검과 방패, 한 링에 둘. 다른 폰으로 QR을 찍으면 바로 같은 링에 들어와요.';
+$('#lobbySub').textContent = CAP > 2 ? '셋이 한 링에, 마지막까지 서 있는 사람이 승리. 다른 두 폰에서 QR을 찍고, 모두 준비를 누르면 시작해요.' : '검과 방패, 한 링에 둘. 다른 폰에서 QR을 찍고, 둘 다 준비를 누르면 시작해요.';
 
 /* ---------- 렌더러 & 씬 ---------- */
 const renderer = new THREE.WebGLRenderer({canvas: $('#c'), antialias: true});
@@ -355,41 +380,73 @@ function burst(x, y, z, c, n){
 }
 
 /* ---------- 사운드 ---------- */
-let ac = null, nb = null;
+let ac = null, nb = null, master = null, verb = null, crunch = null;
 function audio(){
   if(ac){ if(ac.state === 'suspended') ac.resume().catch(()=>{}); return; }
   try{
     ac = new (window.AudioContext || window.webkitAudioContext)();
-    nb = ac.createBuffer(1, ac.sampleRate*.5, ac.sampleRate);
+    nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+    master = ac.createDynamicsCompressor(); master.threshold.value = -14; master.ratio.value = 6; master.attack.value = .002; master.release.value = .18;
+    const mg = ac.createGain(); mg.gain.value = .9; master.connect(mg); mg.connect(ac.destination);
+    verb = ac.createConvolver();
+    const len = ac.sampleRate*1.4, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for(let c=0;c<2;c++){ const ch = ir.getChannelData(c); for(let i=0;i<len;i++) ch[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3); }
+    verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .5; verb.connect(vg); vg.connect(master);
+    crunch = ac.createWaveShaper(); const cv = new Float32Array(1024);
+    for(let i=0;i<1024;i++){ const x = i/512 - 1; cv[i] = Math.tanh(x*4); } crunch.curve = cv; crunch.connect(master);
   }catch(e){ ac = null; }
 }
-function noise(dur, f0, f1, q, vol, type){
-  if(!ac) return; const t = ac.currentTime;
-  const s = ac.createBufferSource(); s.buffer = nb;
+function env(g, t, vol, atk, dur){ g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(.0001, t + dur); }
+function send(node, wet, dist){
+  node.connect(dist ? crunch : master);
+  if(wet){ const s = ac.createGain(); s.gain.value = wet; node.connect(s); s.connect(verb); }
+}
+function noise(dur, f0, f1, q, vol, type, o){
+  if(!ac) return; o = o || {}; const t = ac.currentTime + (o.at || 0);
+  const s = ac.createBufferSource(); s.buffer = nb; s.playbackRate.value = .8 + Math.random()*.4;
   const f = ac.createBiquadFilter(); f.type = type || 'bandpass'; f.Q.value = q;
-  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t+dur);
-  const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
-  s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t); s.stop(t+dur);
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = ac.createGain(); env(g, t, vol, o.atk || .004, dur);
+  let last = g;
+  if(o.pan !== undefined && ac.createStereoPanner){ const p = ac.createStereoPanner(); p.pan.setValueAtTime(o.pan, t); if(o.pan2 !== undefined) p.pan.linearRampToValueAtTime(o.pan2, t + dur); g.connect(p); last = p; }
+  s.connect(f); f.connect(g); send(last, o.wet || 0, o.dist); s.start(t); s.stop(t + dur + .05);
 }
-function tone(fr, dur, vol, type){
-  if(!ac) return; const t = ac.currentTime;
-  const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(fr, t); o.frequency.exponentialRampToValueAtTime(fr*.7, t+dur);
-  const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur);
+function tone(fr, dur, vol, type, o){
+  if(!ac) return; o = o || {}; const t = ac.currentTime + (o.at || 0);
+  const osc = ac.createOscillator(); osc.type = type; osc.frequency.setValueAtTime(fr, t);
+  osc.frequency.exponentialRampToValueAtTime(o.to || fr*.7, t + (o.glide || dur));
+  const g = ac.createGain(); env(g, t, vol, o.atk || .003, dur);
+  osc.connect(g); send(g, o.wet || 0, o.dist); osc.start(t); osc.stop(t + dur + .05);
 }
+const jit = (v, r) => v * (1 + (Math.random()*2 - 1) * r);
 const sfx = {
-  swoosh: v => noise(.22, 500, 2800, 1.1, .22*(v||1)),
-  clang: () => { tone(1300, .38, .14, 'square'); tone(1950, .32, .1, 'triangle'); noise(.12, 4500, 2500, 2, .25); },
-  hit: () => { noise(.2, 900, 120, 1, .55, 'lowpass'); tone(120, .16, .3, 'sine'); },
-  bell: () => { tone(880, 1.1, .2, 'sine'); tone(1320, .9, .08, 'sine'); },
+  swoosh: v => { v = v || 1; const p = Math.random() < .5 ? -.6 : .6;
+    noise(.26, 280, 3400, .9, .55*v, 'bandpass', {atk: .05, pan: p, pan2: -p, wet: .1});
+    noise(.16, 4500, 9000, .7, .18*v, 'highpass', {atk: .03, at: .04}); },
+  clang: () => { const f = jit(560, .06);
+    noise(.05, 9000, 3000, .8, .9, 'highpass', {wet: .2});
+    [[1, .7, .9], [2.76, .5, .5], [5.4, .4, .3], [8.93, .25, .18], [1.5, .3, .6]].forEach(([r, v, d]) => tone(f*r, d, v*.32, 'sine', {to: f*r*.995, wet: .55}));
+    tone(f*.5, .12, .35, 'triangle', {to: f*.3, dist: true}); },
+  hit: () => {
+    tone(jit(170, .1), .2, 1.1, 'sine', {to: 42, dist: true});
+    noise(.16, 1600, 180, 1, .9, 'lowpass', {dist: true, wet: .12});
+    noise(.07, 2600, 1800, 2.5, .6, 'bandpass', {at: .005});
+    noise(.09, 7000, 4000, .8, .35, 'highpass'); },
+  hurt: () => { sfx.hit(); tone(90, .3, .5, 'sine', {to: 40}); },
+  bell: () => { [0, .32].forEach(at => [[1, .35, 1.4], [2.4, .18, 1], [3.9, .12, .7], [5.3, .06, .5]].forEach(([r, v, d]) => tone(880*r, d, v, 'sine', {at, to: 880*r*.998, wet: .6}))); },
+  beep: hi => tone(hi ? 1320 : 660, hi ? .5 : .14, .35, 'square', {to: hi ? 1320 : 660, wet: .2}),
+  dash: () => noise(.22, 900, 200, .8, .5, 'lowpass', {atk: .02, wet: .05}),
+  crack: () => { noise(.25, 5000, 400, .6, 1, 'bandpass', {dist: true, wet: .4}); tone(420, .4, .4, 'square', {to: 90, dist: true}); },
+  ko: () => { tone(70, 1.2, 1, 'sine', {to: 30, dist: true, wet: .3}); noise(2.4, 500, 900, .5, .5, 'bandpass', {atk: .5, wet: .6, at: .1}); sfx.bell(); },
+  heal: () => tone(1046, .18, .1, 'sine', {to: 1568, wet: .4}),
 };
 
 /* ---------- 상태 ---------- */
 const COLS = [0x2f7bff, 0xe2363b, 0xe0a526], CNAMES = ['파랑', '빨강', '노랑'], CCSS = ['#2f7bff', '#e2363b', '#e0a526'];
 const myId = Math.random().toString(36).slice(2, 10);
 function mkEnt(id){
-  return {id, name:'', x:0, z:0, yaw:0, tx:0, tz:0, tyaw:0, hp:100, st:100, blk:false, atk:0, kind:0, atkStart:-1e9, stun:0, gb:0, gbf:0,
+  return {id, name:'', nick:'', r:0, hitT:0, regen:0, x:0, z:0, yaw:0, tx:0, tz:0, tyaw:0, hp:100, st:100, blk:false, atk:0, kind:0, atkStart:-1e9, stun:0, gb:0, gbf:0,
     ready:[0,0,0,0], hits:new Set(), rd:0, rdy:0, seenBk:'', seenHt:'', first:true, walk:0, fall:0, flash:0, slot:0, fighter:null, bot:null, last:0, seq:-1, ui:null};
 }
 const me = Object.assign(mkEnt(myId), {name:'나', pitch:0, dashT:0, dashCd:0, dx:0, dz:0, kbT:0, kbx:0, kbz:0, deadT:0});
@@ -411,6 +468,27 @@ const showLv = () => segs.forEach(b => b.classList.toggle('on', +b.dataset.lv ==
 segs.forEach(b => b.addEventListener('click', () => { lv = +b.dataset.lv; showLv(); try{ localStorage.setItem('ringduel-lv', lv); }catch(e){} }));
 showLv();
 
+const cleanNick = v => String(v || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 10);
+try{ me.nick = cleanNick(localStorage.getItem('ringduel-nick')); }catch(e){}
+$('#nick').value = me.nick;
+$('#nick').addEventListener('input', () => { me.nick = cleanNick($('#nick').value); try{ localStorage.setItem('ringduel-nick', me.nick); }catch(e){} renderList(); });
+const nameOf = e => e === me ? (me.nick || '나') : (e.nick || CNAMES[e.slot]) + (e.bot ? ' 봇' : '');
+function setReady(v){ me.r = v ? 1 : 0; const b = $('#bReady'); b.classList.toggle('on', !!v); b.textContent = v ? '준비 완료' : '준비'; renderList(); }
+$('#bReady').addEventListener('click', () => { audio(); setReady(!me.r); if(me.r) sfx.beep(false); });
+function provisionalSlots(){ const ids = [me, ...remotes()].map(e => e.id).sort(); [me, ...remotes()].forEach(e => e.slot = ids.indexOf(e.id)); }
+function renderList(){
+  const ul = $('#plist'); ul.textContent = '';
+  if(mode === 'bot') return;
+  provisionalSlots();
+  const ps = [me, ...remotes()];
+  for(let i = 0; i < CAP; i++){
+    const e = ps[i], li = document.createElement('li');
+    const dot = document.createElement('i'), nm = document.createElement('span'), st = document.createElement('b');
+    if(e){ dot.style.background = CCSS[e.slot]; nm.textContent = nameOf(e) + (e === me && me.nick ? ' (나)' : ''); st.textContent = e.r ? '준비' : '대기'; if(e.r) st.className = 'ok'; }
+    else { dot.style.background = 'rgba(255,255,255,.2)'; nm.textContent = '빈 자리 · QR로 초대'; nm.style.opacity = .5; }
+    li.append(dot, nm); if(e) li.append(st); ul.append(li);
+  }
+}
 function buildOpBars(){
   const box = $('#ops'); box.textContent = '';
   others.forEach(o => {
@@ -425,13 +503,13 @@ function assignSlots(){
   if(mode === 'bot'){ me.slot = 0; others.forEach((o, i) => o.slot = i + 1); }
   else { const ids = allEnts().map(e => e.id).sort(); allEnts().forEach(e => e.slot = ids.indexOf(e.id)); }
   others.forEach(o => {
-    o.name = CNAMES[o.slot] + (o.bot ? ' 봇' : '');
+    o.name = nameOf(o);
     if(o.fighter) scene.remove(o.fighter.root);
     o.fighter = makeFighter(COLS[o.slot]); o.fighter.root.visible = false;
   });
   vSh.remove(vShield); vShield = makeShield(COLS[me.slot]); vSh.add(vShield);
   $('#bBlk').style.background = CCSS[me.slot];
-  $('#meName').textContent = '나 · ' + CNAMES[me.slot];
+  $('#meName').textContent = me.nick ? me.nick : '나 · ' + CNAMES[me.slot];
   $('#hpMe i').style.background = CCSS[me.slot];
   buildOpBars();
 }
@@ -442,7 +520,7 @@ function slotPos(slot, n){
 }
 function spawn(){
   const N = 1 + others.length;
-  const reset = e => Object.assign(e, {hp:100, st:100, blk:false, kind:0, atkStart:-1e9, stun:0, gb:0, gbf:0, ready:[0,0,0,0], fall:0, flash:0, hits:new Set()});
+  const reset = e => Object.assign(e, {hp:100, st:100, blk:false, kind:0, atkStart:-1e9, stun:0, gb:0, gbf:0, ready:[0,0,0,0], fall:0, flash:0, hits:new Set(), hitT:0, regen:0});
   const p = slotPos(me.slot, N); reset(me);
   Object.assign(me, {x:p.x, z:p.z, yaw:p.yaw, pitch:0, dashT:0, dashCd:0, kbT:0, deadT:0});
   others.forEach(o => {
@@ -460,7 +538,7 @@ const big = $('#big');
 let toastT;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(()=> el.style.opacity = 0, 2200); }
 function showLobby(msg){
-  state = 'lobby'; $('#lobby').hidden = false; $('#ko').hidden = true; $('#lobbyMsg').textContent = msg || ''; big.textContent = '';
+  state = 'lobby'; setReady(false); $('#lobby').hidden = false; $('#ko').hidden = true; $('#lobbyMsg').textContent = msg || ''; big.textContent = '';
   others.forEach(o => { if(o.fighter) o.fighter.root.visible = false; });
 }
 function scoreText(){ return others.length === 1 ? (wins[me.id]||0) + ' : ' + (wins[others[0].id]||0) : (wins[me.id]||0) + '승'; }
@@ -490,8 +568,51 @@ $('#bFs').addEventListener('click', () => {
   try{ const r = fn.call(d); if(r && r.catch) r.catch(guide); }catch(e){ guide(); }
 });
 $('#bGClose').addEventListener('click', () => { $('#iosG').hidden = true; });
+let scanStream = null, scanRaf = 0, detector = null;
+const scanC = document.createElement('canvas'), scanX = scanC.getContext('2d', {willReadFrequently: true});
+function loadJsQR(){ return new Promise((ok, no) => { if(window.jsQR) return ok(); const sc = document.createElement('script'); sc.src = './jsQR.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); }
+function stopScan(){ cancelAnimationFrame(scanRaf); if(scanStream) scanStream.getTracks().forEach(t => t.stop()); scanStream = null; $('#scanV').srcObject = null; $('#scan').hidden = true; }
+function gotCode(txt){
+  let h = '';
+  try{ h = new URL(txt).hash; }catch(e){ const m = String(txt).match(/#[ds]-[a-z0-9]{4}/); h = m ? m[0] : ''; }
+  if(!/^#[ds]-[a-z0-9]{4}$/.test(h)){ $('#scanT').textContent = '링 듀얼 QR이 아니에요. 다시 맞춰주세요'; return false; }
+  stopScan();
+  if(h.slice(1) === code){ toast('이미 같은 방이에요'); return true; }
+  sfx.beep(true); toast('입장 중…'); location.hash = h; setTimeout(() => location.reload(), 150); return true;
+}
+async function startScan(){
+  audio();
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast('이 브라우저에선 카메라를 쓸 수 없어요'); return; }
+  $('#scanT').textContent = '상대 폰 화면의 QR을 네모 안에 맞춰주세요'; $('#scan').hidden = false;
+  try{
+    scanStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
+    const v = $('#scanV'); v.srcObject = scanStream; await v.play().catch(() => {});
+    if('BarcodeDetector' in window){ try{ detector = new BarcodeDetector({formats: ['qr_code']}); }catch(e){ detector = null; } }
+    if(!detector) await loadJsQR();
+    let busy = false, lastT = 0;
+    const tick = async t => {
+      if(!scanStream) return;
+      scanRaf = requestAnimationFrame(tick);
+      if(busy || t - lastT < 120 || !v.videoWidth) return;
+      busy = true; lastT = t;
+      try{
+        if(detector){ const r = await detector.detect(v); if(r && r[0] && gotCode(r[0].rawValue)) return; }
+        else {
+          const sc = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth*sc), h = Math.round(v.videoHeight*sc);
+          scanC.width = w; scanC.height = h; scanX.drawImage(v, 0, 0, w, h);
+          const r = window.jsQR(scanX.getImageData(0, 0, w, h).data, w, h, {inversionAttempts: 'dontInvert'});
+          if(r && r.data && gotCode(r.data)) return;
+        }
+      }catch(e){}
+      busy = false;
+    };
+    scanRaf = requestAnimationFrame(tick);
+  }catch(e){ stopScan(); toast('카메라 권한을 허용해 주세요'); }
+}
+$('#bScan').addEventListener('click', startScan);
+$('#bScanX').addEventListener('click', stopScan);
 $('#bAgain').addEventListener('click', () => { audio(); if(mode === 'bot'){ rd++; startCount(); } else { rdy = rd + 1; $('#koW').textContent = '다른 사람이 준비하길 기다리는 중…'; } });
-$('#bLobby').addEventListener('click', () => { if(mode === 'bot'){ clearOthers(); mode = 'none'; } showLobby(''); setConn(connState); });
+$('#bLobby').addEventListener('click', () => { if(mode === 'bot'){ clearOthers(); mode = 'none'; } showLobby(''); renderList(); setConn(connState); });
 
 /* ---------- 입력 ---------- */
 const joy = {id:null, ox:0, oy:0, x:0, y:0}, look = {id:null, lx:0, ly:0, active:false};
@@ -535,7 +656,7 @@ function dash(){
   if(Math.hypot(f, s) < .2){ f = -1; s = 0; }
   const l = Math.hypot(f, s); f /= l; s /= l;
   me.dx = -Math.sin(me.yaw)*f + Math.cos(me.yaw)*s; me.dz = -Math.cos(me.yaw)*f - Math.sin(me.yaw)*s;
-  me.dashT = n + 170; me.dashCd = n + 1300; sfx.swoosh(.6);
+  me.dashT = n + 170; me.dashCd = n + 1300; sfx.dash();
 }
 const bAtk = $('#bAtk'), bBlk = $('#bBlk'), bDash = $('#bDash');
 const press = (el, down, upf) => {
@@ -559,7 +680,7 @@ function inArc(ax, az, ayaw, bx, bz, range, arc){
   if(d > range) return false;
   return Math.abs(wrap(Math.atan2(-dx, -dz) - ayaw)) < arc;
 }
-function hurtFx(){ shake = .35; $('#vig').style.opacity = 1; setTimeout(()=> $('#vig').style.opacity = 0, 160); sfx.hit(); if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){} }
+function hurtFx(){ shake = .35; $('#vig').style.opacity = 1; setTimeout(()=> $('#vig').style.opacity = 0, 160); sfx.hurt(); if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){} }
 function blockFx(e){
   if(e === me){ const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); burst(me.x + fx*1.1, 1.45, me.z + fz*1.1, 'y', 8); shake = .12; }
   else { const y = pyaw(e); burst(px(e) - Math.sin(y)*.45, 1.2, pz(e) - Math.cos(y)*.45, 'y', 14); }
@@ -570,7 +691,7 @@ function died(v, n){ if(v === me){ me.deadT = n; } else if(mode === 'bot' || oth
 function applyHit(a, v, A, n){
   const ax = px(a), az = pz(a), isMe = v === me, tag = a.id + ':' + a.atk;
   const dm = a.bot ? Math.round(A.dmg * LV[lv].dmg / 18) : A.dmg;
-  const was = v.hp;
+  const was = v.hp; v.hitT = n;
   if(A.bash){
     v.hp = Math.max(0, v.hp - dm); v.stun = n + 1000; v.blk = false;
     const dx = v.x - ax, dz = v.z - az, d = Math.hypot(dx, dz) || 1;
@@ -578,7 +699,7 @@ function applyHit(a, v, A, n){
     else { v.x = clamp(v.x + dx/d*1.3, -H, H); v.z = clamp(v.z + dz/d*1.3, -H, H); hitFx(v); }
   } else if(v.blk && v.st > 0 && n >= v.gb && inArc(v.x, v.z, v.yaw, ax, az, 9, BLK_ARC)){
     v.st -= A.cost;
-    if(v.st <= 0){ v.st = 0; v.gb = n + 1600; v.blk = false; toast(isMe ? '방패가 깨졌어요!' : v.name + ' 방패 파괴!'); }
+    if(v.st <= 0){ v.st = 0; v.gb = n + 1600; v.blk = false; sfx.crack(); toast(isMe ? '방패가 깨졌어요!' : v.name + ' 방패 파괴!'); }
     blockFx(v); if(!A.crush && local(a)) a.stun = n + 520;
     if(isMe) myBk = tag;
   } else {
@@ -641,9 +762,9 @@ function botThink(b, n, dt){
 }
 
 /* ---------- 네트워크 (MQTT 중계) ---------- */
-const BUILD = '4', PROTO = 4;
+const BUILD = '5', PROTO = 5;
 const TOPIC = 'ringduel/v2/' + code;
-const oldWarned = new Set();
+const oldWarned = new Set(), gone = new Map();
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 let clients = [], seq = 0, bootT = now();
 const remotes = () => others.filter(o => !o.bot);
@@ -653,7 +774,9 @@ function applyRemote(o, g){
   o.tx = clamp(num(g.x, 0), -H, H); o.tz = clamp(num(g.z, 0), -H, H); o.tyaw = num(g.y, 0);
   o.blk = !!g.b; o.hp = clamp(num(g.h, 100), 0, 100); o.st = clamp(num(g.s, 100), 0, 100);
   o.rd = num(g.rd, 0); o.rdy = num(g.ry, 0);
-  const gbf = g.g ? 1 : 0; if(gbf && !o.gbf && !o.first && state === 'fight') toast(o.name + ' 방패 파괴!'); o.gbf = gbf;
+  const nk = cleanNick(g.n), rr = g.r ? 1 : 0;
+  if(nk !== o.nick || rr !== o.r){ o.nick = nk; o.r = rr; o.name = nameOf(o); if(o.ui) o.ui.row.querySelector('.nm').textContent = o.name; if(state === 'lobby') renderList(); }
+  const gbf = g.g ? 1 : 0; if(gbf && !o.gbf && !o.first && state === 'fight'){ sfx.crack(); } if(gbf && !o.gbf && !o.first && state === 'fight') toast(o.name + ' 방패 파괴!'); o.gbf = gbf;
   const kind = 0, a = num(g.a, 0), bk = str(g.bk), ht = str(g.ht);
   if(o.first){ o.first = false; o.atk = a; o.x = o.tx; o.z = o.tz; o.yaw = o.tyaw; o.seenBk = bk; o.seenHt = ht; return; }
   if(a !== o.atk){ o.atk = a; o.kind = kind; o.atkStart = now(); o.hits = new Set(); atkSfx(kind, .45); }
@@ -664,13 +787,11 @@ function applyRemote(o, g){
 function rosterChanged(left){
   const n = remotes().length;
   if(n === 0 && mode === 'net') mode = 'none';
-  if(n >= CAP - 1){
-    if(state === 'lobby' || left === false){ assignSlots(); rd = 0; rdy = 0; wins = {}; toast(CAP > 2 ? '셋 다 모였어요!' : '상대가 링에 올라왔어요!'); sfx.bell(); startCount(); }
-  } else if(left){
-    if(state !== 'lobby') showLobby('누가 나갔어요. 다시 모이면 자동으로 시작해요.');
+  if(left){
+    if(state !== 'lobby') showLobby('누가 나갔어요. 다시 모이면 준비를 눌러주세요.');
     assignSlots();
-  } else toast('입장 ' + (n + 1) + '/' + CAP + ' · 한 명 더 기다려요');
-  setConn(connState);
+  } else { sfx.beep(false); toast(n >= CAP - 1 ? '다 모였어요! 모두 준비를 누르면 시작해요' : '입장 ' + (n + 1) + '/' + CAP); }
+  renderList(); setConn(connState);
 }
 function removeRemote(id){
   const i = others.findIndex(o => o.id === id && !o.bot); if(i < 0) return;
@@ -680,8 +801,9 @@ function removeRemote(id){
 function onMsg(topic, buf){
   let d; try{ d = JSON.parse(typeof buf === 'string' ? buf : new TextDecoder().decode(buf)); }catch(e){ return; }
   if(!d || typeof d !== 'object' || typeof d.i !== 'string' || d.i.length > 20 || d.i === myId) return;
-  if(d.bye){ removeRemote(d.i); return; }
+  if(d.bye){ gone.set(d.i, now()); removeRemote(d.i); return; }
   if(typeof d.q !== 'number') return;
+  if(gone.has(d.i) && now() - gone.get(d.i) < 6000) return;
   if(d.v !== PROTO){
     if(!oldWarned.has(d.i)){ oldWarned.add(d.i); toast((d.v || 0) < PROTO ? '상대 폰이 옛날 버전이에요 · 상대 폰에서 새로고침!' : '새 버전이 있어요 · 새로고침할게요'); }
     if((d.v || 0) > PROTO && state !== 'fight') checkVersion();
@@ -691,7 +813,7 @@ function onMsg(topic, buf){
   if(!o){
     if(mode === 'bot'){ clearOthers(); mode = 'none'; showLobby(''); }
     if(remotes().length >= CAP - 1) return;
-    o = mkEnt(d.i); o.name = '상대'; others.push(o); mode = 'net';
+    o = mkEnt(d.i); others.push(o); mode = 'net';
     o.seq = d.q - 1; o.last = now(); applyRemote(o, d);
     rosterChanged();
     return;
@@ -717,11 +839,12 @@ function connectAll(){
   });
 }
 function sendPresence(){
-  const msg = JSON.stringify({i: myId, v: PROTO, q: ++seq, x: Math.round(me.x*100)/100, z: Math.round(me.z*100)/100, y: Math.round(me.yaw*1000)/1000, b: me.blk ? 1 : 0, a: me.atk, k: me.kind, h: me.hp, s: Math.round(me.st), g: now() < me.gb ? 1 : 0, bk: myBk, ht: myHt, rd: rd, ry: rdy});
+  const msg = JSON.stringify({i: myId, v: PROTO, q: ++seq, x: Math.round(me.x*100)/100, z: Math.round(me.z*100)/100, y: Math.round(me.yaw*1000)/1000, b: me.blk ? 1 : 0, a: me.atk, k: me.kind, h: me.hp, s: Math.round(me.st), g: now() < me.gb ? 1 : 0, bk: myBk, ht: myHt, rd: rd, ry: rdy, n: me.nick, r: me.r});
   clients.forEach(c => { if(c.connected) try{ c.publish(TOPIC, msg, {qos: 0}); }catch(e){} });
 }
 addEventListener('pagehide', () => { const m = JSON.stringify({i: myId, bye: 1}); clients.forEach(c => { try{ if(c.connected) c.publish(TOPIC, m); }catch(e){} }); });
 connectAll();
+renderList();
 setInterval(sendPresence, 66);
 let reloading = false;
 function checkVersion(){
@@ -788,14 +911,14 @@ function animFighter(o, n, dt){
 }
 function endRound(n){
   const alive = allEnts().filter(e => hpOf(e) > 0), w = alive[0] || null;
-  state = 'ko'; sfx.bell();
+  state = 'ko'; sfx.ko();
   if(w) wins[w.id] = (wins[w.id] || 0) + 1;
   big.textContent = 'K.O.';
   const koT = $('#koT');
-  koT.textContent = !w ? '무승부' : w === me ? '승리' : others.length === 1 ? '패배' : w.name + ' 승리';
+  koT.textContent = !w ? '무승부' : w === me ? '승리' : others.length === 1 ? '패배' : nameOf(w) + ' 승리';
   koT.style.fontSize = koT.textContent.length > 4 ? 'clamp(38px,8vw,60px)' : '';
   koT.style.color = !w ? 'var(--ink)' : w === me ? 'var(--gold)' : 'var(--red)';
-  $('#koS').textContent = allEnts().map(e => (e === me ? '나' : e.name) + ' ' + (wins[e.id] || 0) + '승').join(' · ');
+  $('#koS').textContent = allEnts().map(e => nameOf(e) + ' ' + (wins[e.id] || 0) + '승').join(' · ');
   $('#koW').textContent = ''; $('#bLobby').hidden = mode === 'net'; $('#score').textContent = scoreText();
   setTimeout(() => { if(state === 'ko'){ big.textContent = ''; $('#ko').hidden = false; } }, 1400);
 }
@@ -805,6 +928,7 @@ function loop(){
 
   if(state === 'count'){
     const left = 3 - Math.floor((n - countT)/1000);
+    if(String(left) !== big.textContent && left > 0) sfx.beep(false);
     big.textContent = left > 0 ? left : '';
     if(n - countT > 3000){ state = 'fight'; big.textContent = '파이트!'; sfx.bell(); setTimeout(()=>{ if(state === 'fight' && me.hp > 0) big.textContent = ''; }, 800); }
   }
@@ -833,8 +957,16 @@ function loop(){
   if(state === 'fight'){
     if(mode === 'bot') others.forEach(b => botThink(b, n, dt));
     resolveAttacks(n);
+    for(const e of allEnts()){
+      if(!local(e) || e.hp <= 0 || e.hp >= 100 || n - e.hitT < 5000) continue;
+      e.regen += dt * 3;
+      if(e.regen >= 1){ const k = Math.floor(e.regen); e.regen -= k; e.hp = Math.min(100, e.hp + k); if(e === me && e.hp % 10 === 0) sfx.heal(); }
+    }
     if(me.hp <= 0 && !outShown && allEnts().filter(e => hpOf(e) > 0).length > 1){ outShown = true; big.textContent = '탈락'; setTimeout(() => { if(big.textContent === '탈락') big.textContent = ''; }, 1500); toast('관전 중 · 남은 사람이 끝날 때까지'); }
     if(allEnts().filter(e => hpOf(e) > 0).length <= 1) endRound(n);
+  }
+  if(state === 'lobby' && mode === 'net' && remotes().length === CAP - 1 && me.r && remotes().every(o => o.r)){
+    assignSlots(); rd = 0; rdy = 0; wins = {}; sfx.bell(); startCount();
   }
   if(state === 'ko' && mode === 'net' && rdy > rd && remotes().every(o => o.rdy > rd || o.rd > rd)){ rd++; startCount(); }
 
@@ -885,7 +1017,7 @@ function loop(){
   }
 
   /* HUD */
-  setW($('#hpMe i'), me.hp); setW($('#stMe i'), Math.round(me.st)); $('#hpMeN').textContent = me.hp;
+  setW($('#hpMe i'), me.hp); $('#hpMe').classList.toggle('regen', state === 'fight' && me.hp > 0 && me.hp < 100 && n - me.hitT >= 5000); setW($('#stMe i'), Math.round(me.st)); $('#hpMeN').textContent = me.hp;
   others.forEach(o => { if(!o.ui) return; const h = hpOf(o); setW(o.ui.hp, h); setW(o.ui.st, Math.round(o.st)); o.ui.n.textContent = h; o.ui.row.style.opacity = h > 0 ? 1 : .45; });
   const inGame = state !== 'lobby';
   $('#hud').style.opacity = inGame ? 1 : 0; $('#ctl').style.visibility = inGame && !spectate ? 'visible' : 'hidden'; $('#joyHint').style.visibility = state === 'count' ? 'visible' : 'hidden';
