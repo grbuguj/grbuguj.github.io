@@ -1031,7 +1031,7 @@ function botThink(b, n, dt){
 }
 
 /* ---------- 네트워크 (MQTT 중계) ---------- */
-const BUILD = '18', PROTO = 16;
+const BUILD = '19', PROTO = 17;
 const TOPIC = 'ringduel/v2/' + code;
 const oldWarned = new Set(), gone = new Map();
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -1295,7 +1295,7 @@ function startOT(n){
   for(const e of allEnts()) if(local(e) && e.hp > 0){ e.hp = Math.min(100, e.hp + 30); e.ready = [0,0,0,0]; }
   sfx.beep(true); toast('추가 시간 20초! 강화 적용');
 }
-const EXN = ['참수', '하늘 끝까지 홈런', '팬케이크 내려찍기', '방패 볼링 장외', '산산조각', '필살 방귀', '발도술 일격필살'];
+const EXN = ['참수', '하늘 끝까지 홈런', '팬케이크 내려찍기', '방패 볼링 장외', '산산조각', '필살 방귀', '발도술 일격필살', '고기만두 폭격'];
 let debris = [];
 function stepDebris(d, sdt){
   if(d.v.lengthSq() < .0004 && d.m.position.y <= d.fy + .001) return;
@@ -1326,13 +1326,13 @@ function startExec(n, kW, kL, mid){
   if(W === me && mode === 'net'){ rec.ex++; saveRec(); }
   const dx = W.x - L.x, dz = W.z - L.z, d = Math.hypot(dx, dz) || 1;
   const exQ = location.search.match(/ex=(\d)/);
-  const kind = exQ ? clamp(+exQ[1], 0, 6) : mode === 'bot' ? Math.floor(Math.random()*7) : (hashStr(W.id + '|' + L.id) + rd) % 7;
+  const kind = exQ ? clamp(+exQ[1], 0, 7) : mode === 'bot' ? Math.floor(Math.random()*8) : (hashStr(W.id + '|' + L.id) + rd) % 8;
   const wasOT = state === 'ot', prevState = state;
   state = 'exec'; document.body.classList.add('cine'); big.textContent = '';
   $('#cineSub').textContent = (mid ? nameOf(L) + ' 탈락 · ' : kW ? (wasOT ? '추가 시간 KO · ' : 'KO · ') : '시간 종료 · ') + (W.title ? '「' + W.title + '」 ' : '') + nameOf(W) + '의 ' + EXN[kind];
   cine_mid = {mid: !!mid, resume: prevState, pauseStart: n};
-  cine = {type: 'exec', kind, t0: n, W, L, wx0: W.x, wz0: W.z, wtx: L.x + dx/d*1.15, wtz: L.z + dz/d*1.15, ux: dx/d, uz: dz/d,
-    hit: false, over: false, fling: false, hideL: false, star: false, slowUntil: 0, tOver: [2900, 3200, 2600, 3000, 2900, 3100, 3700][kind],
+  cine = {type: 'exec', kind, t0: n, W, L, wx0: W.x, wz0: W.z, wtx: L.x + dx/d*(kind === 7 ? 2.5 : 1.15), wtz: L.z + dz/d*(kind === 7 ? 2.5 : 1.15), ux: dx/d, uz: dz/d,
+    hit: false, over: false, fling: false, hideL: false, star: false, slowUntil: 0, tOver: [2900, 3200, 2600, 3000, 2900, 3100, 3700, 3900][kind],
     hv: new THREE.Vector3(), hw: new THREE.Vector3(), lp: new THREE.Vector3(), lv: new THREE.Vector3(), lr: new THREE.Vector3()};
   Object.assign(cine, cine_mid);
   sfx.bell();
@@ -1346,6 +1346,20 @@ function impactFx(c){
   sfx.crowd(); if(navigator.vibrate) try{ navigator.vibrate([90, 50, 160]); }catch(e){}
 }
 function hitFlash(o){ shake = Math.max(shake, o); $('#flash').style.opacity = Math.min(.6, o); setTimeout(() => $('#flash').style.opacity = 0, 90); if(navigator.vibrate) try{ navigator.vibrate([60, 40, 120]); }catch(e){} }
+const manduGeo = new THREE.SphereGeometry(1, 16, 12), manduTop = new THREE.ConeGeometry(.38, .42, 12), manduM = M(0xf7f1e4), manduM2 = M(0xeee3cc);
+function dropMandu(c, giant){
+  const r = giant ? 1.15 : .17 + Math.random()*.09, g = new THREE.Group();
+  const body = new THREE.Mesh(manduGeo, Math.random() < .5 ? manduM : manduM2); body.scale.set(r, r*.72, r);
+  const tip = new THREE.Mesh(manduTop, manduM2); tip.scale.setScalar(r); tip.position.y = r*.62;
+  g.add(body, tip);
+  const a = Math.random()*Math.PI*2, rr = giant ? 0 : Math.sqrt(Math.random())*1.15;
+  const x = c.L.x + Math.cos(a)*rr, z = c.L.z + Math.sin(a)*rr;
+  g.position.set(x, giant ? 11 : 7 + Math.random()*5, z); g.rotation.set((Math.random() - .5)*.6, Math.random()*6, (Math.random() - .5)*.6); scene.add(g);
+  const heap = giant ? .25 : Math.max(0, 1 - rr*.7) * ((c.dq || 0)/64) * .9;
+  const d = {m: g, v: new THREE.Vector3((Math.random() - .5)*.6, giant ? -9 : -7 - Math.random()*4, (Math.random() - .5)*.6), w: new THREE.Vector3((Math.random() - .5)*4, (Math.random() - .5)*4, (Math.random() - .5)*4), fy: r*.72 + heap, mandu: true, giantM: giant};
+  if(giant) d.w.set(0, .5, 0);
+  debris.push(d); return d;
+}
 function slice(f, c){
   f.root.updateMatrixWorld(true);
   c.nx = -c.uz; c.nz = c.ux; c.piv = new THREE.Vector3(c.L.x, 0, c.L.z); c.uAxis = new THREE.Vector3(c.ux, 0, c.uz).normalize();
@@ -1445,6 +1459,25 @@ function poseExec(n, dt){
       c.lv.set(-c.ux*6.2, 3.6, -c.uz*6.2); c.lr.set(11, 0, 0); fl.legL.rotation.x = fl.legR.rotation.x = 0;
       burst(L.x, 1.1, L.z, 'y', 24); sfx.clang(); sfx.bonk(); hitFlash(.5);
     }
+  } else if(c.kind === 7){
+    if(t >= 700 && t < 1500){ q = ease((t - 700)/500); ar.rotation.set(lerp(.55, 3.05, Math.min(1, q)), 0, 0); fw.glow.visible = true; fw.body.rotation.set(-.2*Math.min(1, q), 0, 0);
+      if(!c.summon){ c.summon = true; [0, .12, .24, .36].forEach((at, i) => tone(523*(1 + i*.25), .5, .16, 'sine', {at, to: 523*(1 + i*.25), wet: .7})); } }
+    else if(t >= 1500 && t < 2900) ar.rotation.set(3.05, 0, 0);
+    else if(t >= 2900) ar.rotation.set(lerp(3.05, .55, clamp((t - 2900)/400, 0, 1)), 0, 0);
+    const want = Math.floor(clamp((t - 1250)/1150, 0, 1)*64);
+    while((c.dq || 0) < want){ c.dq = (c.dq || 0) + 1; dropMandu(c, false); }
+    if(t >= 2250 && !c.giant){ c.giant = dropMandu(c, true); }
+    const small = clamp((t - 1450)/1000, 0, 1);
+    if(!c.hit){ fl.root.scale.set(1 + small*.15, 1 - small*.35, 1 + small*.15); }
+    for(const d of debris){
+      if(!d.mandu || d.landed) continue;
+      if(d.m.position.y <= d.fy + .02){ d.landed = true;
+        if(d.giantM){ c.hit = true; sfx.splat(); burst(L.x, .4, L.z, 'y', 40); hitFlash(.6); }
+        else if(t - (c.pongT || 0) > 45){ c.pongT = t; tone(170 + Math.random()*120, .09, .22, 'sine', {to: 90}); }
+      }
+    }
+    if(c.hit){ const k = clamp((t - (c.cutT || (c.cutT = t)))/120, 0, 1); fl.root.scale.set(1.15 + .5*k, Math.max(.1, .65 - .53*k), 1.15 + .5*k); fl.root.position.y = 0;
+      if(c.giant){ const j = t - c.cutT; c.giant.m.scale.set(1 + Math.sin(j/60)*.08*Math.exp(-j/500), 1 - Math.sin(j/60)*.1*Math.exp(-j/500), 1 + Math.sin(j/60)*.08*Math.exp(-j/500)); } }
   } else if(c.kind === 6){
     const lx = L.x + c.ux*.55, lz = L.z + c.uz*.55;
     if(t >= 600 && t < 900){ q = (t - 600)/300; fw.body.position.y = -.22*q; fw.legL.rotation.x = -.7*q; fw.legR.rotation.x = .4*q; ar.rotation.set(.25, -.7*q, 0); fw.body.rotation.set(.2*q, .3*q, 0); }
@@ -1532,6 +1565,12 @@ function cineCam(n){
     const al = allEnts().filter(e => hpOf(e) > 0); let cx = 0, cz = 0; al.forEach(e => { cx += e.x; cz += e.z; }); cx /= al.length || 1; cz /= al.length || 1;
     const a = c.a0 + t/1000*.55, r = 4.6 - t/OTI_MS*.8;
     cam.position.set(cx + Math.sin(a)*r, 1.5 + t/OTI_MS*.6, cz + Math.cos(a)*r); cam.lookAt(cx, 1.15, cz);
+    return;
+  }
+  if(c.kind === 7){
+    const px7 = -c.uz, pz7 = c.ux, rain = clamp((t - 1100)/600, 0, 1) * (1 - clamp((t - 2500)/500, 0, 1)), r7 = 5.4 * (1 - (c.zoom || 0)*.3), jx = (Math.random() - .5)*shake*.35;
+    cam.position.set(c.L.x + c.ux*1.2 + px7*r7 + jx, 1.6 + rain*.8, c.L.z + c.uz*1.2 + pz7*r7);
+    cam.lookAt(c.L.x + c.ux*1.2, 1.1 + rain*2.2, c.L.z + c.uz*1.2);
     return;
   }
   if(c.kind === 6){
