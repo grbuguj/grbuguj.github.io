@@ -104,7 +104,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <button class="btn" id="bCopy">링크 복사</button>
       <button class="btn" id="bFs">전체 화면</button>
     </div>
-    <p class="help">베기는 상대가 정면 가까이 있을 때 맞아요. 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 연결이 잘 안 되면 두 폰을 같은 와이파이에 연결해 보세요.</p>
+    <p class="help">베기는 상대가 정면 가까이 있을 때 맞아요. 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 회사 와이파이에서 연결이 안 되면 한 폰을 LTE로 바꿔보세요.</p>
   </div>
 </div>
 <div class="ov" id="ko" hidden>
@@ -118,7 +118,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 <script src="./three.min.js"></script>
 <script src="./qrcode.min.js"></script>
-<script src="./peerjs.min.js"></script>
+<script src="./mqtt.min.js"></script>
 <script>
 {
 const ARTURL = location.origin.startsWith('http') ? location.origin + location.pathname : '';
@@ -370,7 +370,7 @@ let toastT;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(()=> el.style.opacity = 0, 2200); }
 function showLobby(msg){ state = 'lobby'; mode = mode === 'net' ? 'net' : 'none'; $('#lobby').hidden = false; $('#ko').hidden = true; $('#lobbyMsg').textContent = msg || ''; fighter.root.visible = false; big.textContent = ''; }
 function startCount(){ spawn(); state = 'count'; countT = now(); $('#lobby').hidden = true; $('#ko').hidden = true; $('#score').textContent = wins[0] + ' : ' + wins[1]; $('#opName').textContent = mode === 'bot' ? '봇 · ' + LV[lv].name : '상대'; }
-function setConn(s){ const c = $('#conn'); c.className = s; $('#connT').textContent = s === 'on' ? '대전 대기 중 · 상대를 기다려요' : s === 'off' ? '대전 서버에 연결이 안 돼요 · 봇 연습은 가능' : '연결 중…'; }
+function setConn(s){ const c = $('#conn'); c.className = s; $('#connT').textContent = s === 'on' ? '대전 대기 중 · 상대를 기다려요' : s === 'off' ? '대전 서버 연결 실패 · 와이파이가 막았을 수 있어요, LTE로 바꿔보세요' : '연결 중…'; }
 const portrait = () => { $('#portrait').hidden = innerWidth > innerHeight; };
 
 $('#bBot').addEventListener('click', () => { audio(); mode = 'bot'; side = 0; recolor(); rd = 0; wins = [0,0]; startCount(); });
@@ -494,10 +494,11 @@ function botThink(n, dt){
   op.tx = op.x; op.tz = op.z; op.tyaw = op.yaw;
 }
 
-/* ---------- 네트워크 (PeerJS / WebRTC) ---------- */
-let peer = null, conn = null, isHost = false, failT = 0;
-const PID = 'ringduel-v1-' + code;
-const OPTS = {debug: 0, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:stun1.l.google.com:19302'}, {urls: 'stun:stun.cloudflare.com:3478'}]}};
+/* ---------- 네트워크 (MQTT 중계) ---------- */
+const myId = Math.random().toString(36).slice(2, 10);
+const TOPIC = 'ringduel/v1/' + code;
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+let clients = [], oppId = null, oppSeq = -1, oppLast = 0, seq = 0, bootT = now();
 function applyOpp(g){
   if(!g || typeof g !== 'object') return;
   const num = (v, d) => typeof v === 'number' && isFinite(v) ? v : d;
@@ -510,47 +511,46 @@ function applyOpp(g){
   if(ht !== op.seenHt){ op.seenHt = ht; if(ht && ht === me.atk) opHitFx(); }
 }
 function oppJoined(){
-  op.first = true; mode = 'net'; side = isHost ? 0 : 1; recolor();
-  rd = 0; rdy = 0; wins = [0,0]; failT = 0;
+  op.first = true; mode = 'net'; side = myId < oppId ? 0 : 1; recolor();
+  rd = 0; rdy = 0; wins = [0,0];
   toast('상대가 링에 올라왔어요!'); sfx.bell(); startCount();
 }
 function oppLeft(){ if(mode === 'net'){ mode = 'none'; showLobby('상대가 나갔어요. 다시 QR로 불러보세요.'); } }
-function useConn(c){
-  c.on('open', () => {
-    if(conn && conn !== c && conn.open){ try{ c.close(); }catch(e){} return; }
-    conn = c; oppJoined();
-  });
-  c.on('data', d => { if(c === conn) applyOpp(d); });
-  c.on('close', () => { if(c === conn){ conn = null; oppLeft(); } });
-  c.on('error', () => {});
+function upCount(){
+  const n = clients.filter(c => c.connected).length;
+  if(n) setConn('on'); else setConn(now() - bootT > 10000 ? 'off' : 'wait');
 }
-function startPeer(asHost){
-  if(peer){ try{ peer.destroy(); }catch(e){} }
-  isHost = asHost;
-  const p = asHost ? new Peer(PID, OPTS) : new Peer(OPTS);
-  peer = p;
-  p.on('open', () => {
-    if(p !== peer) return;
-    setConn('on');
-    if(!asHost){ failT = now() + 12000; useConn(p.connect(PID, {serialization: 'json'})); }
-  });
-  p.on('connection', c => { if(conn && conn.open){ c.on('open', () => c.close()); return; } useConn(c); });
-  p.on('disconnected', () => { if(p === peer && !p.destroyed) try{ p.reconnect(); }catch(e){} });
-  p.on('error', e => {
-    if(p !== peer) return;
-    const t = e && e.type;
-    if(t === 'unavailable-id') startPeer(false);
-    else if(t === 'peer-unavailable') setTimeout(() => { if(!conn) startPeer(true); }, 400 + Math.random()*600);
-    else if(t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed' || t === 'browser-incompatible') setConn('off');
+function onMsg(topic, buf){
+  let d; try{ d = JSON.parse(typeof buf === 'string' ? buf : new TextDecoder().decode(buf)); }catch(e){ return; }
+  if(!d || typeof d !== 'object' || typeof d.i !== 'string' || d.i === myId) return;
+  if(d.bye){ if(d.i === oppId){ oppId = null; oppLeft(); } return; }
+  if(oppId && d.i !== oppId) return;
+  if(typeof d.q !== 'number') return;
+  if(!oppId){ oppId = d.i; oppSeq = -1; oppLast = now(); oppJoined(); }
+  if(d.q <= oppSeq) return;
+  oppSeq = d.q; oppLast = now(); applyOpp(d);
+}
+function connectAll(){
+  if(typeof mqtt === 'undefined'){ setConn('off'); return; }
+  const will = {topic: TOPIC, payload: JSON.stringify({i: myId, bye: 1}), qos: 0, retain: false};
+  BROKERS.forEach(url => {
+    try{
+      const c = mqtt.connect(url, {clientId: 'rd_' + myId + '_' + Math.random().toString(36).slice(2, 6), clean: true, keepalive: 20, reconnectPeriod: 2500, connectTimeout: 8000, will});
+      c.on('connect', () => { c.subscribe(TOPIC, {qos: 0}); upCount(); });
+      c.on('close', upCount); c.on('offline', upCount); c.on('error', () => {});
+      c.on('message', onMsg);
+      clients.push(c);
+    }catch(e){}
   });
 }
 function sendPresence(){
-  if(!conn || !conn.open) return;
-  try{ conn.send({x: Math.round(me.x*100)/100, z: Math.round(me.z*100)/100, y: Math.round(me.yaw*1000)/1000, b: me.blk ? 1 : 0, a: me.atk, h: me.hp, bk: myBk, ht: myHt, rd: rd, ry: rdy}); }catch(e){}
+  const msg = JSON.stringify({i: myId, q: ++seq, x: Math.round(me.x*100)/100, z: Math.round(me.z*100)/100, y: Math.round(me.yaw*1000)/1000, b: me.blk ? 1 : 0, a: me.atk, h: me.hp, bk: myBk, ht: myHt, rd: rd, ry: rdy});
+  clients.forEach(c => { if(c.connected) try{ c.publish(TOPIC, msg, {qos: 0}); }catch(e){} });
 }
-if(typeof Peer === 'function'){ startPeer(true); setInterval(sendPresence, 50); }
-else setConn('off');
-setInterval(() => { if(failT && !conn && now() > failT){ failT = 0; $('#lobbyMsg').textContent = '연결이 오래 걸려요. 두 폰을 같은 와이파이에 연결하거나 QR을 다시 찍어보세요.'; startPeer(true); } }, 1000);
+addEventListener('pagehide', () => { const m = JSON.stringify({i: myId, bye: 1}); clients.forEach(c => { try{ if(c.connected) c.publish(TOPIC, m); }catch(e){} }); });
+connectAll();
+setInterval(sendPresence, 66);
+setInterval(() => { upCount(); if(oppId && now() - oppLast > 4000){ oppId = null; oppLeft(); } }, 1000);
 
 /* ---------- 루프 ---------- */
 function resize(){ renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth/innerHeight; cam.fov = cam.aspect < 1 ? 82 : 70; cam.updateProjectionMatrix(); portrait(); }
