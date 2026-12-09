@@ -887,9 +887,12 @@ const bJump = $('#bJump'); press(bJump, jump);
 $('#bEmo').addEventListener('click', () => { audio(); $('#emoBar').hidden = !$('#emoBar').hidden; });
 function emote(i){
   const n = now(); if(state === 'lobby') return;
-  if(i === 2 && me.em === 1 && n - me.emT < 2200) i = 4;
+  let keepOpen = i === 1, combo = false;
+  if(i === 2 && me.em === 1 && n - me.emT < 2200){ combo = true; keepOpen = true; }
+  else if(i === 3 && me.em === 2 && me.comboT && n - me.comboT < 2000) i = 4;
   else if(n - me.emT < 1800) return;
-  me.em = i; me.emSeq++; me.emT = n; bubble(me, EMO[i]); sfx.emo(i, me.ch); if(i !== 1) $('#emoBar').hidden = true;
+  me.comboT = combo ? n : 0;
+  me.em = i; me.emSeq++; me.emT = n; bubble(me, EMO[i]); sfx.emo(i, me.ch); if(!keepOpen) $('#emoBar').hidden = true;
 }
 document.querySelectorAll('.ei').forEach(b => b.addEventListener('click', () => emote(+b.dataset.e)));
 addEventListener('keydown', e => { if(e.code >= 'Digit1' && e.code <= 'Digit4') emote(+e.code.slice(5) - 1); });
@@ -1028,7 +1031,7 @@ function botThink(b, n, dt){
 }
 
 /* ---------- 네트워크 (MQTT 중계) ---------- */
-const BUILD = '17', PROTO = 16;
+const BUILD = '18', PROTO = 16;
 const TOPIC = 'ringduel/v2/' + code;
 const oldWarned = new Set(), gone = new Map();
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
