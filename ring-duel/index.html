@@ -38,7 +38,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <div id="hud">
   <div><div class="who"><span>나</span><span id="hpMeN">100</span></div><div class="bar" id="hpMe"><i></i></div><div class="bar st" id="stMe"><i></i></div></div>
   <div id="score">0 : 0</div>
-  <div><div class="who"><span id="hpOpN">100</span><span id="opName">상대</span></div><div class="bar" id="hpOp"><i></i></div></div>
+  <div><div class="who"><span id="hpOpN">100</span><span id="opName">상대</span></div><div class="bar" id="hpOp"><i></i></div><div class="bar st" id="stOp" style="margin-left:auto;direction:rtl"><i></i></div></div>
 </div>
 <div id="big"></div>
 <div id="toast"></div>
@@ -55,7 +55,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #bDash{width:60px;height:60px;background:rgba(255,255,255,.18);grid-column:1;grid-row:1;justify-self:center;font-size:12px}
 .cb.on{transform:scale(.92);filter:brightness(1.25)}
 .cb.off{opacity:.4}
+#sk{position:fixed;right:calc(env(safe-area-inset-right) + 16px);bottom:calc(env(safe-area-inset-bottom) + 180px);display:flex;gap:10px;touch-action:none}
+.sk{width:58px;height:58px;border-radius:50%;border:2px solid var(--gold);position:relative;overflow:hidden;background:#9a7614;font-size:11.5px;font-weight:700;line-height:1.1;padding:0;touch-action:none;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+#s2{border-color:#e8e2d4;background:#6d6a62}#s3{border-color:#7fb0ff;background:#2d57a0}
+.sk::after{content:'';position:absolute;inset:0;background:conic-gradient(rgba(8,9,14,.82) calc(var(--cd,0) * 1turn),transparent 0);pointer-events:none}
+.sk span{position:relative;z-index:1}
+.sk.on{transform:scale(.92)}.sk.off span{opacity:.55}
+@media(max-height:360px){#sk{bottom:auto;top:calc(env(safe-area-inset-top) + 64px)}}
 </style>
+<div id="sk">
+  <button class="sk" id="s1" data-k="1" aria-label="강베기"><span>강베기</span></button>
+  <button class="sk" id="s2" data-k="2" aria-label="회전베기"><span>회전</span></button>
+  <button class="sk" id="s3" data-k="3" aria-label="방패치기"><span>방패치기</span></button>
+</div>
 <div id="joy"><b></b></div>
 <div id="joyHint">왼쪽 드래그 이동 · 오른쪽 드래그 시선</div>
 <div id="ctl">
@@ -104,7 +116,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <button class="btn" id="bCopy">링크 복사</button>
       <button class="btn" id="bFs">전체 화면</button>
     </div>
-    <p class="help">베기는 상대가 정면 가까이 있을 때 맞아요. 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 회사 와이파이에서 연결이 안 되면 한 폰을 LTE로 바꿔보세요.</p>
+    <p class="help">베기는 상대가 정면 가까이 있을 때 맞아요. 스킬: 강베기(느리지만 방패를 거의 깨뜨림), 회전베기(360도), 방패치기(막기 무시, 1초 기절). 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 회사 와이파이에서 연결이 안 되면 한 폰을 LTE로 바꿔보세요.</p>
   </div>
 </div>
 <div class="ov" id="ko" hidden>
@@ -130,7 +142,14 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = k => k<.5 ? 2*k*k : 1-((-2*k+2)**2)/2;
 
 /* ---------- 룰 ---------- */
-const SW=460, ACT0=130, ACT1=300, CD=620, DMG=18, RANGE=2.35, ARC=1.0, BLK_ARC=1.35, H=4.4;
+const BLK_ARC = 1.35, H = 4.4;
+const ATK = [
+  {name:'베기',     sw:460, a0:130, a1:300, dmg:18, range:2.35, arc:1.0, cost:32, cd:620},
+  {name:'강베기',   sw:900, a0:540, a1:700, dmg:32, range:2.5,  arc:.9,  cost:85, cd:950, skill:6000, crush:true},
+  {name:'회전베기', sw:720, a0:260, a1:470, dmg:15, range:2.2,  arc:3.3, cost:40, cd:800, skill:8000},
+  {name:'방패치기', sw:420, a0:90,  a1:230, dmg:6,  range:1.75, arc:.9,  cost:0,  cd:600, skill:5000, bash:true},
+];
+const K = v => ATK[v] || ATK[0];
 
 /* ---------- 방 코드 ---------- */
 let code = /^#d-[a-z0-9]{4}$/.test(location.hash) ? location.hash.slice(1) : '';
@@ -233,6 +252,7 @@ const ropeM = [M(0xf2f2f2, {roughness: .5}), M(0xe2363b, {roughness: .5}), M(0xf
 const steel = M(0xd0d6de, {metalness: .85, roughness: .28});
 const gold = M(0xc9a23a, {metalness: .8, roughness: .35});
 const leather = M(0x4a2e1b);
+const glowM = new THREE.MeshBasicMaterial({color: 0xffcc3d, transparent: true, opacity: .55, depthWrite: false});
 function makeSword(){
   const s = new THREE.Group();
   const blade = new THREE.Mesh(new THREE.BoxGeometry(.05, .85, .012), steel); blade.position.y = .58;
@@ -267,6 +287,7 @@ function makeFighter(col){
   const armR = new THREE.Group(); armR.rotation.order = 'YXZ'; armR.position.set(.37, 1.42, 0);
   armR.add(mk(new THREE.BoxGeometry(.13, .58, .13), cloth, 0, -.29, 0));
   const sw = makeSword(); sw.position.y = -.58; sw.rotation.x = Math.PI + 1.0; armR.add(sw);
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(.12, .95, .06), glowM); glow.position.y = .6; glow.visible = false; sw.add(glow);
   const armL = new THREE.Group(); armL.rotation.order = 'YXZ'; armL.position.set(-.37, 1.42, 0);
   armL.add(mk(new THREE.BoxGeometry(.13, .52, .13), cloth, 0, -.26, 0));
   const shH = new THREE.Group(); shH.position.y = -.5; armL.add(shH);
@@ -274,18 +295,22 @@ function makeFighter(col){
   body.add(armR, armL);
   root.traverse(o => { if(o.isMesh){ o.castShadow = true; } });
   scene.add(root);
-  return {root, body, armR, armL, shH, legL, legR, cloth, swordTip: sw};
+  return {root, body, armR, armL, shH, legL, legR, cloth, glow, sh};
 }
 
 /* 내 손(1인칭) */
 const vm = new THREE.Group(); cam.add(vm);
 const vSw = new THREE.Group(); vm.add(vSw); vSw.add(makeSword());
+const vGlow = new THREE.Mesh(new THREE.BoxGeometry(.1, .92, .05), glowM); vGlow.position.y = .6; vGlow.visible = false; vSw.add(vGlow);
 const vSh = new THREE.Group(); vm.add(vSh);
 let vShield = makeShield(0x2f7bff); vSh.add(vShield); vSh.scale.setScalar(.6);
 const POSE = {
   rest:  {p:[.30,-.36,-.56], r:[-.95,0,.22]},
   up:    {p:[.46,-.12,-.52], r:[-.25,0,-1.25]},
   end:   {p:[-.34,-.32,-.62], r:[-1.35,0,1.45]},
+  hi:    {p:[.16,.04,-.5], r:[.35,0,.1]},
+  low:   {p:[.06,-.48,-.62], r:[-1.7,0,0]},
+  wide:  {p:[-.52,-.3,-.42], r:[-1.2,0,2.3]},
 };
 function setPose(o, a, b, k){ o.position.set(lerp(a.p[0],b.p[0],k), lerp(a.p[1],b.p[1],k), lerp(a.p[2],b.p[2],k)); o.rotation.set(lerp(a.r[0],b.r[0],k), lerp(a.r[1],b.r[1],k), lerp(a.r[2],b.r[2],k)); }
 
@@ -333,15 +358,15 @@ const sfx = {
 };
 
 /* ---------- 상태 ---------- */
-const me = {x:0, z:3, yaw:0, pitch:0, hp:100, st:100, blk:false, atk:0, atkStart:-1e9, res:true, stun:0, dashT:0, dashCd:0, dx:0, dz:0, gb:0};
-const op = {x:0, z:-3, yaw:Math.PI, tx:0, tz:-3, tyaw:Math.PI, hp:100, st:100, blk:false, atk:0, atkStart:-1e9, done:0, stun:0, gb:0, rd:0, rdy:0, seenBk:0, seenHt:0, first:true, walk:0, fall:0, flash:0};
+const me = {x:0, z:3, yaw:0, pitch:0, hp:100, st:100, blk:false, atk:0, kind:0, atkStart:-1e9, res:true, stun:0, dashT:0, dashCd:0, dx:0, dz:0, gb:0, ready:[0,0,0,0], kbT:0, kbx:0, kbz:0};
+const op = {x:0, z:-3, yaw:Math.PI, tx:0, tz:-3, tyaw:Math.PI, hp:100, st:100, blk:false, atk:0, kind:0, atkStart:-1e9, done:0, stun:0, gb:0, gbf:0, ready:[0,0,0,0], rd:0, rdy:0, seenBk:0, seenHt:0, first:true, walk:0, fall:0, flash:0};
 let fighter = makeFighter(0xe2363b); fighter.root.visible = false;
 let mode = 'none', state = 'lobby', rd = 0, rdy = 0, side = 0, wins = [0,0], countT = 0, koT = 0, myBk = 0, myHt = 0, shake = 0, meFall = 0;
 let bot = {blkPlan:false, decided:false, strafe:0, strafeT:0, next:0};
 const LV = [
-  {name:'쉬움',   blk:.18, gap:[1500,1300], sp:2.0, turn:3,  dmg:12, react:.6},
-  {name:'보통',   blk:.45, gap:[900,1100],  sp:2.5, turn:5,  dmg:18, react:1},
-  {name:'어려움', blk:.75, gap:[480,600],   sp:3.1, turn:9,  dmg:22, react:1},
+  {name:'쉬움',   blk:.18, gap:[1500,1300], sp:2.0, turn:3,  dmg:12, skill:.12},
+  {name:'보통',   blk:.42, gap:[1000,1100], sp:2.5, turn:5,  dmg:18, skill:.3},
+  {name:'어려움', blk:.65, gap:[750,700],   sp:3.0, turn:8,  dmg:21, skill:.55},
 ];
 let lv = 1;
 try{ const v = +localStorage.getItem('ringduel-lv'); if(v >= 0 && v <= 2) lv = v; }catch(e){}
@@ -358,9 +383,9 @@ function recolor(){
 }
 function spawn(){
   const a = side === 0;
-  Object.assign(me, {x:0, z:a?3:-3, yaw:a?0:Math.PI, pitch:0, hp:100, st:100, blk:false, atkStart:-1e9, res:true, stun:0, dashT:0, gb:0});
+  Object.assign(me, {x:0, z:a?3:-3, yaw:a?0:Math.PI, pitch:0, hp:100, st:100, blk:false, kind:0, atkStart:-1e9, res:true, stun:0, dashT:0, dashCd:0, gb:0, ready:[0,0,0,0], kbT:0});
   Object.assign(op, {x:0, z:a?-3:3, tx:0, tz:a?-3:3, yaw:a?Math.PI:0, tyaw:a?Math.PI:0, fall:0, atkStart:-1e9});
-  if(mode === 'bot') Object.assign(op, {hp:100, st:100, blk:false, stun:0, gb:0});
+  Object.assign(op, {kind:0, gbf:0}); if(mode === 'bot') Object.assign(op, {hp:100, st:100, blk:false, stun:0, gb:0, ready:[0,0,0,0]});
   myBk = myHt = 0; meFall = 0; fighter.root.visible = true;
 }
 
@@ -402,10 +427,17 @@ tl.addEventListener('pointermove', e => {
 const up = e => { if(e.pointerId === joy.id){ joy.id = null; joy.x = joy.y = 0; joyEl.style.display = 'none'; } if(e.pointerId === look.id){ look.id = null; look.active = false; } };
 tl.addEventListener('pointerup', up); tl.addEventListener('pointercancel', up);
 
-function attack(){
-  const n = now();
-  if(state !== 'fight' || me.hp <= 0 || n < me.stun || n - me.atkStart < CD || me.blk) return;
-  me.atk++; me.atkStart = n; me.res = false; sfx.swoosh();
+function attack(kind){
+  kind = kind || 0; const n = now();
+  if(state !== 'fight' || me.hp <= 0 || n < me.stun || n - me.atkStart < K(me.kind).cd || me.blk || n < me.ready[kind]) return;
+  me.kind = kind; me.atk++; me.atkStart = n; me.res = false; me.ready[kind] = n + (ATK[kind].skill || 0);
+  atkSfx(kind, 1);
+}
+function atkSfx(kind, v){
+  if(kind === 1){ tone(180, .5, .12*v, 'sawtooth'); setTimeout(() => sfx.swoosh(v*1.3), 480); }
+  else if(kind === 2){ sfx.swoosh(v); setTimeout(() => sfx.swoosh(v), 220); }
+  else if(kind === 3) noise(.12, 400, 150, 1, .4*v, 'lowpass');
+  else sfx.swoosh(v);
 }
 function dash(){
   const n = now();
@@ -424,9 +456,11 @@ const press = (el, down, upf) => {
   el.addEventListener('contextmenu', e => e.preventDefault());
 };
 let blkHeld = false;
-press(bAtk, attack); press(bDash, dash); press(bBlk, () => blkHeld = true, () => blkHeld = false);
+press(bAtk, () => attack(0)); press(bDash, dash);
+const skBtn = [null, $('#s1'), $('#s2'), $('#s3')];
+for(let k = 1; k <= 3; k++) press(skBtn[k], () => attack(k)); press(bBlk, () => blkHeld = true, () => blkHeld = false);
 const keys = {};
-addEventListener('keydown', e => { keys[e.code] = true; if(e.code === 'KeyJ' || e.code === 'Space') attack(); if(e.code === 'KeyL' || e.code === 'ShiftLeft') dash(); });
+addEventListener('keydown', e => { keys[e.code] = true; if(e.code === 'KeyJ' || e.code === 'Space') attack(0); if(e.code === 'KeyU') attack(1); if(e.code === 'KeyI') attack(2); if(e.code === 'KeyO') attack(3); if(e.code === 'KeyL' || e.code === 'ShiftLeft') dash(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 const keyAxis = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0);
 addEventListener('blur', () => { for(const k in keys) keys[k] = false; blkHeld = false; });
@@ -437,35 +471,44 @@ function inArc(ax, az, ayaw, bx, bz, range, arc){
   if(d > range) return false;
   return Math.abs(wrap(Math.atan2(-dx, -dz) - ayaw)) < arc;
 }
-function hurt(){ me.hp = Math.max(0, me.hp - (mode === 'bot' ? LV[lv].dmg : DMG)); shake = .35; $('#vig').style.opacity = 1; setTimeout(()=> $('#vig').style.opacity = 0, 160); sfx.hit(); if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){} }
+function hurt(dm){ me.hp = Math.max(0, me.hp - dm); shake = .35; $('#vig').style.opacity = 1; setTimeout(()=> $('#vig').style.opacity = 0, 160); sfx.hit(); if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){} }
 function myBlockFx(){
   const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw);
   burst(me.x + fx*1.1, 1.45, me.z + fz*1.1, 'y', 8); sfx.clang(); shake = .12;
 }
 function checkIncoming(n){
-  const e = n - op.atkStart;
-  if(op.done === op.atk || e < ACT0 || op.hp <= 0) return;
-  if(e > ACT1 + 120){ op.done = op.atk; return; }
-  if(!inArc(op.tx, op.tz, op.tyaw, me.x, me.z, RANGE, ARC)) return;
+  const A = K(op.kind), e = n - op.atkStart;
+  if(op.done === op.atk || e < A.a0 || op.hp <= 0) return;
+  if(e > A.a1 + 120){ op.done = op.atk; return; }
+  if(!inArc(op.tx, op.tz, op.tyaw, me.x, me.z, A.range, A.arc)) return;
   op.done = op.atk;
+  const dm = mode === 'bot' ? Math.round(A.dmg * LV[lv].dmg / 18) : A.dmg;
   const facing = inArc(me.x, me.z, me.yaw, op.tx, op.tz, 9, BLK_ARC);
-  if(me.blk && facing && me.st > 0){
-    me.st -= 32; if(me.st <= 0){ me.st = 0; me.gb = n + 1400; toast('방패가 깨졌어요!'); }
+  if(A.bash){
+    myHt = op.atk; hurt(dm); me.stun = n + 1000; toast('기절!');
+    const dx = me.x - op.tx, dz = me.z - op.tz, d = Math.hypot(dx, dz) || 1;
+    me.kbx = dx/d*7; me.kbz = dz/d*7; me.kbT = n + 220;
+  } else if(me.blk && facing && me.st > 0){
+    me.st -= A.cost; if(me.st <= 0){ me.st = 0; me.gb = n + 1600; toast('방패가 깨졌어요!'); }
     myBk = op.atk; myBlockFx();
-    if(mode === 'bot') op.stun = n + 520;
-  } else { myHt = op.atk; hurt(); }
+    if(mode === 'bot' && !A.crush) op.stun = n + 520;
+  } else { myHt = op.atk; hurt(dm); }
 }
 function checkMyHitOnBot(n){
-  const e = n - me.atkStart;
-  if(me.res || e < ACT0) return;
-  if(e > ACT1 + 120){ me.res = true; return; }
-  if(!inArc(me.x, me.z, me.yaw, op.x, op.z, RANGE, ARC)) return;
+  const A = K(me.kind), e = n - me.atkStart;
+  if(me.res || e < A.a0) return;
+  if(e > A.a1 + 120){ me.res = true; return; }
+  if(!inArc(me.x, me.z, me.yaw, op.x, op.z, A.range, A.arc)) return;
   me.res = true;
-  if(op.blk && op.st > 0 && inArc(op.x, op.z, op.yaw, me.x, me.z, 9, BLK_ARC)){
-    op.st -= 32; if(op.st <= 0){ op.st = 0; op.gb = n + 1400; }
-    me.stun = n + 520; opBlockFx();
-    if(lv === 2) bot.next = Math.min(bot.next, n + 200);
-  } else { op.hp = Math.max(0, op.hp - DMG); opHitFx(); op.stun = n + 180; }
+  if(A.bash){
+    op.hp = Math.max(0, op.hp - A.dmg); opHitFx(); op.stun = n + 1000; op.blk = false;
+    const dx = op.x - me.x, dz = op.z - me.z, d = Math.hypot(dx, dz) || 1;
+    op.x = clamp(op.x + dx/d*1.3, -H, H); op.z = clamp(op.z + dz/d*1.3, -H, H);
+  } else if(op.blk && op.st > 0 && inArc(op.x, op.z, op.yaw, me.x, me.z, 9, BLK_ARC)){
+    op.st -= A.cost; if(op.st <= 0){ op.st = 0; op.gb = n + 1600; op.blk = false; toast('봇 방패 파괴!'); }
+    if(!A.crush) me.stun = n + 520;
+    opBlockFx();
+  } else { op.hp = Math.max(0, op.hp - A.dmg); opHitFx(); op.stun = n + 180; }
 }
 function opBlockFx(){ const fx = -Math.sin(op.yaw), fz = -Math.cos(op.yaw); burst(op.x + fx*.45, 1.2, op.z + fz*.45, 'y', 14); sfx.clang(); }
 function opHitFx(){ burst(op.x, 1.3, op.z, 'r', 16); op.flash = now() + 160; sfx.hit(); }
@@ -476,11 +519,11 @@ function botThink(n, dt){
   const dx = me.x - op.x, dz = me.z - op.z, d = Math.hypot(dx, dz) || 1;
   const L = LV[lv];
   op.yaw += wrap(Math.atan2(-dx, -dz) - op.yaw) * (1 - Math.exp(-L.turn*dt));
-  const sw = n - me.atkStart, threat = sw > 60 && sw < ACT1 + 40 && d < 3.2;
+  const sw = n - me.atkStart, threat = sw > 60 && sw < K(me.kind).a1 + 40 && d < 3.2;
   if(threat && !bot.decided){ bot.decided = true; bot.blkPlan = Math.random() < L.blk; }
   if(!threat) bot.decided = false;
-  op.blk = bot.blkPlan && threat && n >= op.gb && op.st > 0;
-  op.st = Math.min(100, op.st + dt*(op.blk ? 0 : 14));
+  op.blk = bot.blkPlan && threat && n >= op.gb && op.st > 0 && n >= op.stun;
+  op.st = Math.min(100, op.st + dt*(op.blk ? 0 : 10));
   let sp = op.blk ? 1.3 : L.sp; if(n < op.stun) sp = .3;
   let mx = 0, mz = 0;
   if(d > 1.9){ mx = dx/d; mz = dz/d; } else if(d < 1.3){ mx = -dx/d; mz = -dz/d; }
@@ -488,8 +531,18 @@ function botThink(n, dt){
   mx += -dz/d * bot.strafe * .7; mz += dx/d * bot.strafe * .7;
   const ml = Math.hypot(mx, mz); if(ml > 1){ mx /= ml; mz /= ml; }
   op.x = clamp(op.x + mx*sp*dt, -H, H); op.z = clamp(op.z + mz*sp*dt, -H, H);
-  if(d < 2.15 && n > bot.next && n >= op.stun && !op.blk && n - op.atkStart > CD){
-    op.atk++; op.atkStart = n; sfx.swoosh(.5); bot.next = n + L.gap[0] + Math.random()*L.gap[1];
+  if(n - me.atkStart < 200 && me.blk) bot.sawBlock = n;
+  if(d < 2.15 && n > bot.next && n >= op.stun && !op.blk && n - op.atkStart > K(op.kind).cd){
+    let k = 0;
+    if(Math.random() < L.skill){
+      const ok = j => n >= op.ready[j] && d < ATK[j].range - .15;
+      if(ok(3) && me.blk) k = 3;
+      else if(ok(1) && (me.blk || n - (bot.sawBlock || -1e9) < 3000 || Math.random() < .4)) k = 1;
+      else if(ok(2)) k = 2;
+      else if(ok(3)) k = 3;
+    }
+    op.kind = k; op.atk++; op.atkStart = n; op.ready[k] = n + (ATK[k].skill || 0); atkSfx(k, .5);
+    bot.next = n + L.gap[0] + Math.random()*L.gap[1];
   }
   op.tx = op.x; op.tz = op.z; op.tyaw = op.yaw;
 }
@@ -503,11 +556,13 @@ function applyOpp(g){
   if(!g || typeof g !== 'object') return;
   const num = (v, d) => typeof v === 'number' && isFinite(v) ? v : d;
   op.tx = clamp(num(g.x, 0), -H, H); op.tz = clamp(num(g.z, 0), -H, H); op.tyaw = num(g.y, 0);
-  op.blk = !!g.b; op.hp = clamp(num(g.h, 100), 0, 100); op.rd = num(g.rd, 0); op.rdy = num(g.ry, 0);
+  op.blk = !!g.b; op.hp = clamp(num(g.h, 100), 0, 100); op.st = clamp(num(g.s, 100), 0, 100);
+  const gbf = g.g ? 1 : 0; if(gbf && !op.gbf && !op.first) toast('상대 방패 파괴!'); op.gbf = gbf;
+  const kind = clamp(Math.round(num(g.k, 0)), 0, 3); op.rd = num(g.rd, 0); op.rdy = num(g.ry, 0);
   const a = num(g.a, 0), bk = num(g.bk, 0), ht = num(g.ht, 0);
   if(op.first){ op.first = false; op.atk = op.done = a; op.x = op.tx; op.z = op.tz; op.yaw = op.tyaw; op.seenBk = bk; op.seenHt = ht; return; }
-  if(a !== op.atk){ op.atk = a; op.atkStart = now(); sfx.swoosh(.45); }
-  if(bk !== op.seenBk){ op.seenBk = bk; if(bk && bk === me.atk){ me.stun = now() + 520; opBlockFx(); } }
+  if(a !== op.atk){ op.atk = a; op.kind = kind; op.atkStart = now(); atkSfx(kind, .45); }
+  if(bk !== op.seenBk){ op.seenBk = bk; if(bk && bk === me.atk){ if(!K(me.kind).crush) me.stun = now() + 520; opBlockFx(); } }
   if(ht !== op.seenHt){ op.seenHt = ht; if(ht && ht === me.atk) opHitFx(); }
 }
 function oppJoined(){
@@ -544,7 +599,7 @@ function connectAll(){
   });
 }
 function sendPresence(){
-  const msg = JSON.stringify({i: myId, q: ++seq, x: Math.round(me.x*100)/100, z: Math.round(me.z*100)/100, y: Math.round(me.yaw*1000)/1000, b: me.blk ? 1 : 0, a: me.atk, h: me.hp, bk: myBk, ht: myHt, rd: rd, ry: rdy});
+  const msg = JSON.stringify({i: myId, q: ++seq, x: Math.round(me.x*100)/100, z: Math.round(me.z*100)/100, y: Math.round(me.yaw*1000)/1000, b: me.blk ? 1 : 0, a: me.atk, k: me.kind, h: me.hp, s: Math.round(me.st), g: now() < me.gb ? 1 : 0, bk: myBk, ht: myHt, rd: rd, ry: rdy});
   clients.forEach(c => { if(c.connected) try{ c.publish(TOPIC, msg, {qos: 0}); }catch(e){} });
 }
 addEventListener('pagehide', () => { const m = JSON.stringify({i: myId, bye: 1}); clients.forEach(c => { try{ if(c.connected) c.publish(TOPIC, m); }catch(e){} }); });
@@ -569,16 +624,32 @@ function animFighter(n, dt){
   const sw = Math.min(1, mv/2);
   f.legL.rotation.x = Math.sin(op.walk)*.55*sw; f.legR.rotation.x = -Math.sin(op.walk)*.55*sw;
   f.body.position.y = Math.abs(Math.sin(op.walk))*.04*sw;
-  const p = (n - op.atkStart)/SW, ar = f.armR;
-  if(p >= 0 && p < .3){ const q = p/.3; ar.rotation.x = lerp(.55, 1.45, q); ar.rotation.y = lerp(0, -1.15, q); }
+  const OA = K(op.kind), p = (n - op.atkStart)/OA.sw, ar = f.armR, act = p >= 0 && p < 1;
+  f.glow.visible = false; let spin = 0, bash = 0;
+  if(act && op.kind === 1){
+    const h = OA.a0/OA.sw;
+    if(p < h){ ar.rotation.x = lerp(.55, 2.9, ease(p/h)); f.glow.visible = true; }
+    else if(p < h + .12) ar.rotation.x = lerp(2.9, .9, (p-h)/.12);
+    else ar.rotation.x = lerp(.9, .55, (p-h-.12)/(1-h-.12));
+    ar.rotation.y = 0;
+  } else if(act && op.kind === 2){
+    const s0 = OA.a0/OA.sw - .12, s1 = OA.a1/OA.sw + .05;
+    ar.rotation.x = 1.5; ar.rotation.y = -.4;
+    spin = p < s0 ? 0 : p > s1 ? 1 : (p - s0)/(s1 - s0);
+  } else if(act && op.kind === 3){
+    bash = p < .45 ? p/.45 : 1 - (p-.45)/.55; ar.rotation.x = .55; ar.rotation.y = 0;
+  } else if(p >= 0 && p < .3){ const q = p/.3; ar.rotation.x = lerp(.55, 1.45, q); ar.rotation.y = lerp(0, -1.15, q); }
   else if(p >= .3 && p < .62){ const q = ease((p-.3)/.32); ar.rotation.x = 1.5; ar.rotation.y = lerp(-1.15, 1.05, q); }
   else if(p >= .62 && p < 1){ const q = (p-.62)/.38; ar.rotation.x = lerp(1.5, .55, q); ar.rotation.y = lerp(1.05, 0, q); }
   else { ar.rotation.x = .55 + Math.sin(n/400)*.04; ar.rotation.y = 0; }
   const bl = op.blk ? 1 : 0;
   f.armL.rotation.x = lerp(f.armL.rotation.x, bl ? 1.35 : .75, k); f.armL.rotation.y = lerp(f.armL.rotation.y, bl ? -.6 : .15, k);
+  if(bash){ f.armL.rotation.x = lerp(.75, 1.6, bash); f.armL.rotation.y = lerp(.15, -.4, bash); }
+  f.body.rotation.y = -spin * Math.PI * 2;
+  f.sh.visible = !(mode === 'bot' ? n < op.gb : op.gbf);
   f.shH.rotation.x = -f.armL.rotation.x;
   const stunned = n < op.stun ? 1 : 0;
-  f.body.rotation.x = lerp(f.body.rotation.x, stunned ? .18 : 0, k);
+  f.body.rotation.x = lerp(f.body.rotation.x, stunned ? .18 : bash ? -.15 : 0, k);
   const dead = op.hp <= 0 && (mode === 'bot' || op.rd === rd) && state !== 'count';
   op.fall = lerp(op.fall, dead ? 1 : 0, 1 - Math.exp(-5*dt));
   f.root.rotation.x = op.fall * 1.45;
@@ -596,7 +667,7 @@ function loop(){
   const fighting = state === 'fight' && me.hp > 0;
 
   /* 내 움직임 */
-  me.blk = fighting && (blkHeld || keys.KeyK) && n >= me.gb && me.st > 0 && n - me.atkStart > SW*.8;
+  me.blk = fighting && (blkHeld || keys.KeyK) && n >= me.gb && me.st > 0 && n >= me.stun && n - me.atkStart > K(me.kind).sw*.8;
   me.st = clamp(me.st + dt*(me.blk ? 0 : 14), 0, 100);
   if(fighting || state === 'count' || state === 'lobby'){
     const f = clamp(-joy.y + keyAxis('KeyW','KeyS'), -1, 1), s = clamp(joy.x + keyAxis('KeyD','KeyA'), -1, 1);
@@ -604,6 +675,7 @@ function loop(){
     let sp = me.blk ? 1.6 : 3.4; if(n < me.stun) sp = .8; if(state === 'count') sp = 0;
     let vx = (-Math.sin(me.yaw)*f + Math.cos(me.yaw)*s)*sp, vz = (-Math.cos(me.yaw)*f - Math.sin(me.yaw)*s)*sp;
     if(n < me.dashT && fighting){ vx = me.dx*9; vz = me.dz*9; }
+    if(n < me.kbT){ vx += me.kbx; vz += me.kbz; }
     me.x = clamp(me.x + vx*dt, -H, H); me.z = clamp(me.z + vz*dt, -H, H);
     if(fighter.root.visible){
       const dx = me.x - op.tx, dz = me.z - op.tz, d = Math.hypot(dx, dz);
@@ -647,8 +719,20 @@ function loop(){
   }
 
   /* 1인칭 손 */
-  const p = (n - me.atkStart)/SW;
-  if(p >= 0 && p < .28) setPose(vSw, POSE.rest, POSE.up, p/.28);
+  const MA = K(me.kind), p = (n - me.atkStart)/MA.sw;
+  vGlow.visible = false; let thrust = 0;
+  if(p >= 0 && p < 1 && me.kind === 1){
+    const h = MA.a0/MA.sw;
+    if(p < h){ setPose(vSw, POSE.rest, POSE.hi, ease(p/h)); vGlow.visible = true; vSw.position.x += (Math.random()-.5)*.006; }
+    else if(p < h + .12) setPose(vSw, POSE.hi, POSE.low, (p-h)/.12);
+    else setPose(vSw, POSE.low, POSE.rest, (p-h-.12)/(1-h-.12));
+  } else if(p >= 0 && p < 1 && me.kind === 2){
+    if(p < .3) setPose(vSw, POSE.rest, POSE.up, p/.3);
+    else if(p < .7) setPose(vSw, POSE.up, POSE.wide, ease((p-.3)/.4));
+    else setPose(vSw, POSE.wide, POSE.rest, (p-.7)/.3);
+  } else if(p >= 0 && p < 1 && me.kind === 3){
+    setPose(vSw, POSE.rest, POSE.rest, 0); thrust = p < .4 ? p/.4 : 1 - (p-.4)/.6;
+  } else if(p >= 0 && p < .28) setPose(vSw, POSE.rest, POSE.up, p/.28);
   else if(p >= .28 && p < .62) setPose(vSw, POSE.up, POSE.end, ease((p-.28)/.34));
   else if(p >= .62 && p < 1) setPose(vSw, POSE.end, POSE.rest, (p-.62)/.38);
   else { setPose(vSw, POSE.rest, POSE.rest, 0); vSw.position.y += Math.sin(n/350)*.006; }
@@ -656,6 +740,7 @@ function loop(){
   const bk = me.blk ? 1 : 0, kk = 1 - Math.exp(-18*dt);
   vSh.position.set(lerp(vSh.position.x, bk ? -.14 : -.46, kk), lerp(vSh.position.y, bk ? -.2 : -.4, kk), lerp(vSh.position.z, bk ? -.62 : -.7, kk));
   vSh.rotation.y = lerp(vSh.rotation.y, bk ? .05 : .65, kk);
+  if(thrust){ vSh.position.set(lerp(-.46, -.12, thrust), lerp(-.4, -.24, thrust), lerp(-.7, -.98, thrust)); vSh.rotation.y = lerp(.65, 0, thrust); }
   vShield.visible = n >= me.gb;
 
   /* 불꽃 */
@@ -666,11 +751,18 @@ function loop(){
 
   /* HUD */
   const ohp = (mode === 'bot' || op.rd === rd) ? op.hp : 100;
-  setW('#hpMe', me.hp); setW('#hpOp', ohp); setW('#stMe', Math.round(me.st));
+  setW('#hpMe', me.hp); setW('#hpOp', ohp); setW('#stMe', Math.round(me.st)); setW('#stOp', Math.round(op.st));
   $('#hpMeN').textContent = me.hp; $('#hpOpN').textContent = ohp;
   const inGame = state !== 'lobby';
   $('#hud').style.opacity = inGame ? 1 : 0; $('#ctl').style.visibility = inGame ? 'visible' : 'hidden'; $('#joyHint').style.visibility = state === 'count' ? 'visible' : 'hidden';
-  bAtk.classList.toggle('off', !fighting || n - me.atkStart < CD || n < me.stun);
+  const busy = !fighting || n - me.atkStart < K(me.kind).cd || n < me.stun;
+  bAtk.classList.toggle('off', busy);
+  $('#sk').style.visibility = inGame ? 'visible' : 'hidden';
+  for(let j = 1; j <= 3; j++){
+    const left = Math.max(0, me.ready[j] - n), fr = left > 0 ? Math.ceil(left / ATK[j].skill * 50) / 50 : (busy ? .0001 : 0);
+    const v = String(fr); if(skBtn[j].dataset.cd !== v){ skBtn[j].dataset.cd = v; skBtn[j].style.setProperty('--cd', fr); const sp = skBtn[j].firstElementChild; sp.dataset.l = sp.dataset.l || sp.textContent; sp.textContent = left > 0 ? Math.ceil(left/1000) + '초' : sp.dataset.l; }
+    skBtn[j].classList.toggle('off', busy || left > 0);
+  }
   bDash.classList.toggle('off', !fighting || n < me.dashCd);
   bBlk.classList.toggle('off', n < me.gb);
 
