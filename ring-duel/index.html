@@ -104,7 +104,7 @@ body.cine #emo{visibility:hidden}
 <div id="joy"><b></b></div>
 <div id="joyHint">왼쪽 드래그 이동 · 오른쪽 드래그 시선</div>
 <div id="sk"><button class="sk" id="s1" data-s="1" aria-label="스킬"><span>강베기</span></button></div>
-<div id="emo"><button class="eb" id="bEmo" aria-label="이모트">이모트</button><div id="emoBar" hidden><button class="eb ei" data-e="0">덤벼!</button><button class="eb ei" data-e="1">춤</button><button class="eb ei" data-e="2">ㅋㅋㅋ</button><button class="eb ei" data-e="3">GG</button><button class="eb ei" data-e="4">응디</button></div></div>
+<div id="emo"><button class="eb" id="bEmo" aria-label="이모트">이모트</button><div id="emoBar" hidden><button class="eb ei" data-e="0">덤벼!</button><button class="eb ei" data-e="1">춤</button><button class="eb ei" data-e="2">ㅋㅋㅋ</button><button class="eb ei" data-e="3">GG</button></div></div>
 <div id="ctl">
   <button class="cb" id="bJump" aria-label="점프">점프</button>
   <button class="cb" id="bDash" aria-label="대시">대시</button>
@@ -874,11 +874,13 @@ function jump(){ const n = now(); if(!LIVE() || me.hp <= 0 || me.y > .001 || n <
 const bJump = $('#bJump'); press(bJump, jump);
 $('#bEmo').addEventListener('click', () => { audio(); $('#emoBar').hidden = !$('#emoBar').hidden; });
 function emote(i){
-  const n = now(); if(state === 'lobby' || n - me.emT < 1800) return;
-  me.em = i; me.emSeq++; me.emT = n; bubble(me, EMO[i]); sfx.emo(i, me.ch); $('#emoBar').hidden = true;
+  const n = now(); if(state === 'lobby') return;
+  if(i === 2 && me.em === 1 && n - me.emT < 2200) i = 4;
+  else if(n - me.emT < 1800) return;
+  me.em = i; me.emSeq++; me.emT = n; bubble(me, EMO[i]); sfx.emo(i, me.ch); if(i !== 1) $('#emoBar').hidden = true;
 }
 document.querySelectorAll('.ei').forEach(b => b.addEventListener('click', () => emote(+b.dataset.e)));
-addEventListener('keydown', e => { if(e.code >= 'Digit1' && e.code <= 'Digit5') emote(+e.code.slice(5) - 1); });
+addEventListener('keydown', e => { if(e.code >= 'Digit1' && e.code <= 'Digit4') emote(+e.code.slice(5) - 1); });
 press(bBlk, () => blkHeld = true, () => blkHeld = false);
 const keys = {};
 addEventListener('keydown', e => { keys[e.code] = true; if(e.code === 'KeyJ') attack(0); if(e.code === 'KeyU') attack(me.skill); if(e.code === 'Space'){ e.preventDefault(); jump(); } if(e.code === 'KeyL' || e.code === 'ShiftLeft') dash(); });
@@ -911,7 +913,7 @@ function bubble(e, txt){
   else { el.className = 'dmg bub'; dmgs.push({el, ent: e, x: e.x, y: 2.45 + (e.y || 0), z: e.z, t0: now(), scr: false, dur: 2000}); }
 }
 const EMO = ['덤벼!', '춤춰라~', 'ㅋㅋㅋㅋㅋ', 'GG', '응디응디~'];
-function botEmote(b){ if(!b.fighter) return; b.em = [1, 2, 4][Math.floor(Math.random()*3)]; b.emT = now(); bubble(b, EMO[b.em]); sfx.emo(b.em, b.ch); }
+function botEmote(b){ if(!b.fighter) return; b.em = Math.random() < .5 ? 1 : 2; b.emT = now(); bubble(b, EMO[b.em]); sfx.emo(b.em, b.ch); }
 function dmgHurt(txt){ const el = document.createElement('div'); el.className = 'dmg hurt'; el.textContent = txt; $('#dmgs').appendChild(el); dmgs.push({el, t0: now(), scr: true}); }
 function landFx(A, v){
   const big = !!A.crush; freezeUntil = now() + (big ? 120 : 65); shake = Math.max(shake, big ? .3 : .16); fovKick = big ? 7 : 3.5;
@@ -1014,7 +1016,7 @@ function botThink(b, n, dt){
 }
 
 /* ---------- 네트워크 (MQTT 중계) ---------- */
-const BUILD = '14', PROTO = 14;
+const BUILD = '15', PROTO = 14;
 const TOPIC = 'ringduel/v2/' + code;
 const oldWarned = new Set(), gone = new Map();
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
