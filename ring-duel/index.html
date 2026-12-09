@@ -3,6 +3,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>링 듀얼 검과 방패</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="링 듀얼">
+<meta name="theme-color" content="#07080c">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-180.png">
+<link rel="manifest" href="./manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -89,6 +97,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #koT{font:clamp(56px,12vw,96px)/1 'Black Han Sans',sans-serif;margin:0}
 #koPn{grid-template-columns:minmax(0,1fr);text-align:center;width:min(440px,100%)}
 #koPn .row{justify-content:center}
+.gpn{grid-template-columns:minmax(0,1fr);width:min(460px,100%);gap:10px}.gt{font:28px/1.1 "Black Han Sans",sans-serif;color:var(--gold);margin:0!important}.gpn ol{margin:4px 0;padding-left:22px;line-height:1.8}
 </style>
 <div class="ov" id="lobby">
   <div class="pn">
@@ -108,6 +117,18 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <button class="btn" id="bFs">전체 화면</button>
     </div>
     <p class="help">3인 서바이벌은 위에서 방식을 바꾸면 새 방 QR이 나오고, 셋이 모이면 자동 시작해요. 베기는 상대가 정면 가까이 있을 때 맞아요. 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 회사 와이파이에서 연결이 안 되면 한 폰을 LTE로 바꿔보세요.</p>
+  </div>
+</div>
+<div class="ov" id="iosG" hidden>
+  <div class="pn gpn">
+    <p class="gt">아이폰 전체 화면</p>
+    <p>아이폰 브라우저는 웹페이지 전체 화면을 막아놨어요. 대신 홈 화면 앱으로 열면 주소창 없이 화면이 꽉 차요.</p>
+    <ol>
+      <li>Safari 아래쪽 <b>공유 버튼</b>(네모에 위쪽 화살표)을 눌러요.</li>
+      <li><b>홈 화면에 추가</b>를 눌러요.</li>
+      <li>홈 화면에 생긴 <b>링 듀얼</b> 아이콘으로 실행해요.</li>
+    </ol>
+    <div class="row"><button class="btn pri" id="bGClose">알겠어요</button></div>
   </div>
 </div>
 <div class="ov" id="ko" hidden>
@@ -459,7 +480,16 @@ $('#bBot').addEventListener('click', () => {
   assignSlots(); rd = 0; wins = {}; startCount();
 });
 $('#bCopy').addEventListener('click', () => { navigator.clipboard.writeText(joinUrl).then(()=>toast('링크를 복사했어요'), ()=>toast(joinUrl)); });
-$('#bFs').addEventListener('click', () => { audio(); const d = document.documentElement; try{ const r = (d.requestFullscreen || d.webkitRequestFullscreen).call(d); if(r && r.catch) r.catch(()=>toast('이 화면에선 전체 화면이 안 돼요')); }catch(e){ toast('이 화면에선 전체 화면이 안 돼요'); } });
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+if(standalone) $('#bFs').hidden = true;
+$('#bFs').addEventListener('click', () => {
+  audio(); const d = document.documentElement, fn = d.requestFullscreen || d.webkitRequestFullscreen;
+  const guide = () => { if(isIOS) $('#iosG').hidden = false; else toast('이 화면에선 전체 화면이 안 돼요'); };
+  if(!fn){ guide(); return; }
+  try{ const r = fn.call(d); if(r && r.catch) r.catch(guide); }catch(e){ guide(); }
+});
+$('#bGClose').addEventListener('click', () => { $('#iosG').hidden = true; });
 $('#bAgain').addEventListener('click', () => { audio(); if(mode === 'bot'){ rd++; startCount(); } else { rdy = rd + 1; $('#koW').textContent = '다른 사람이 준비하길 기다리는 중…'; } });
 $('#bLobby').addEventListener('click', () => { if(mode === 'bot'){ clearOthers(); mode = 'none'; } showLobby(''); setConn(connState); });
 
@@ -611,7 +641,9 @@ function botThink(b, n, dt){
 }
 
 /* ---------- 네트워크 (MQTT 중계) ---------- */
+const BUILD = '4', PROTO = 4;
 const TOPIC = 'ringduel/v2/' + code;
+const oldWarned = new Set();
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 let clients = [], seq = 0, bootT = now();
 const remotes = () => others.filter(o => !o.bot);
@@ -622,7 +654,7 @@ function applyRemote(o, g){
   o.blk = !!g.b; o.hp = clamp(num(g.h, 100), 0, 100); o.st = clamp(num(g.s, 100), 0, 100);
   o.rd = num(g.rd, 0); o.rdy = num(g.ry, 0);
   const gbf = g.g ? 1 : 0; if(gbf && !o.gbf && !o.first && state === 'fight') toast(o.name + ' 방패 파괴!'); o.gbf = gbf;
-  const kind = clamp(Math.round(num(g.k, 0)), 0, 3), a = num(g.a, 0), bk = str(g.bk), ht = str(g.ht);
+  const kind = 0, a = num(g.a, 0), bk = str(g.bk), ht = str(g.ht);
   if(o.first){ o.first = false; o.atk = a; o.x = o.tx; o.z = o.tz; o.yaw = o.tyaw; o.seenBk = bk; o.seenHt = ht; return; }
   if(a !== o.atk){ o.atk = a; o.kind = kind; o.atkStart = now(); o.hits = new Set(); atkSfx(kind, .45); }
   const mine = me.id + ':' + me.atk;
@@ -650,6 +682,11 @@ function onMsg(topic, buf){
   if(!d || typeof d !== 'object' || typeof d.i !== 'string' || d.i.length > 20 || d.i === myId) return;
   if(d.bye){ removeRemote(d.i); return; }
   if(typeof d.q !== 'number') return;
+  if(d.v !== PROTO){
+    if(!oldWarned.has(d.i)){ oldWarned.add(d.i); toast((d.v || 0) < PROTO ? '상대 폰이 옛날 버전이에요 · 상대 폰에서 새로고침!' : '새 버전이 있어요 · 새로고침할게요'); }
+    if((d.v || 0) > PROTO && state !== 'fight') checkVersion();
+    return;
+  }
   let o = others.find(x => x.id === d.i && !x.bot);
   if(!o){
     if(mode === 'bot'){ clearOthers(); mode = 'none'; showLobby(''); }
@@ -680,12 +717,25 @@ function connectAll(){
   });
 }
 function sendPresence(){
-  const msg = JSON.stringify({i: myId, q: ++seq, x: Math.round(me.x*100)/100, z: Math.round(me.z*100)/100, y: Math.round(me.yaw*1000)/1000, b: me.blk ? 1 : 0, a: me.atk, k: me.kind, h: me.hp, s: Math.round(me.st), g: now() < me.gb ? 1 : 0, bk: myBk, ht: myHt, rd: rd, ry: rdy});
+  const msg = JSON.stringify({i: myId, v: PROTO, q: ++seq, x: Math.round(me.x*100)/100, z: Math.round(me.z*100)/100, y: Math.round(me.yaw*1000)/1000, b: me.blk ? 1 : 0, a: me.atk, k: me.kind, h: me.hp, s: Math.round(me.st), g: now() < me.gb ? 1 : 0, bk: myBk, ht: myHt, rd: rd, ry: rdy});
   clients.forEach(c => { if(c.connected) try{ c.publish(TOPIC, msg, {qos: 0}); }catch(e){} });
 }
 addEventListener('pagehide', () => { const m = JSON.stringify({i: myId, bye: 1}); clients.forEach(c => { try{ if(c.connected) c.publish(TOPIC, m); }catch(e){} }); });
 connectAll();
 setInterval(sendPresence, 66);
+let reloading = false;
+function checkVersion(){
+  if(reloading || !location.protocol.startsWith('http')) return;
+  fetch('./version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
+    t = (t || '').trim();
+    if(t && t !== BUILD && /^\d+$/.test(t)){
+      if(state === 'fight' || state === 'count'){ toast('새 버전이 있어요 · 경기 끝나면 업데이트'); return; }
+      reloading = true; toast('새 버전으로 업데이트 중…'); setTimeout(() => location.reload(), 600);
+    }
+  }).catch(() => {});
+}
+setTimeout(checkVersion, 1500); setInterval(checkVersion, 45000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) checkVersion(); });
 setInterval(() => { upCount(); const n = now(); remotes().forEach(o => { if(n - o.last > 4000) removeRemote(o.id); }); }, 1000);
 
 /* ---------- 루프 ---------- */
