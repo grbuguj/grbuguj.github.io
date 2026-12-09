@@ -104,7 +104,7 @@ body.cine #emo{visibility:hidden}
 <div id="joy"><b></b></div>
 <div id="joyHint">왼쪽 드래그 이동 · 오른쪽 드래그 시선</div>
 <div id="sk"><button class="sk" id="s1" data-s="1" aria-label="스킬"><span>강베기</span></button></div>
-<div id="emo"><button class="eb" id="bEmo" aria-label="이모트">이모트</button><div id="emoBar" hidden><button class="eb ei" data-e="0">덤벼!</button><button class="eb ei" data-e="1">춤</button><button class="eb ei" data-e="2">ㅋㅋㅋ</button><button class="eb ei" data-e="3">GG</button></div></div>
+<div id="emo"><button class="eb" id="bEmo" aria-label="이모트">이모트</button><div id="emoBar" hidden><button class="eb ei" data-e="0">덤벼!</button><button class="eb ei" data-e="1">춤</button><button class="eb ei" data-e="2">ㅋㅋㅋ</button><button class="eb ei" data-e="3">GG</button><button class="eb ei" data-e="4">응디</button></div></div>
 <div id="ctl">
   <button class="cb" id="bJump" aria-label="점프">점프</button>
   <button class="cb" id="bDash" aria-label="대시">대시</button>
@@ -556,7 +556,8 @@ const sfx = {
     if(i === 0){ sfx.voice(ch); tone(520, .12, .2, 'square', {to: 780, at: .18}); }
     else if(i === 1){ [523, 659, 784, 1047, 784, 1047].forEach((f, k) => tone(f, .12, .18, 'triangle', {to: f, at: k*.11, wet: .3})); }
     else if(i === 2){ for(let k = 0; k < 5; k++) tone(ch === 2 ? 340 : ch === 1 ? 1000 : 520, .07, .22, ch === 2 ? 'sawtooth' : 'triangle', {to: (ch === 2 ? 340 : ch === 1 ? 1000 : 520)*1.25, at: k*.09}); }
-    else { tone(784, .4, .2, 'sine', {to: 784, wet: .5}); tone(1046, .6, .18, 'sine', {to: 1046, at: .2, wet: .5}); }
+    else if(i === 3){ tone(784, .4, .2, 'sine', {to: 784, wet: .5}); tone(1046, .6, .18, 'sine', {to: 1046, at: .2, wet: .5}); }
+    else { for(let k = 0; k < 8; k++) tone(k % 2 ? 260 : 330, .11, .28, 'triangle', {to: k % 2 ? 420 : 200, at: k*.13}); noise(.1, 300, 120, 1, .25, 'lowpass', {at: .9}); }
   },
   twinkle: () => { [0, .08, .16].forEach((at, i) => tone(2093*(1 + i*.26), .35, .18, 'sine', {at, to: 2093*(1 + i*.26), wet: .6})); },
   homerun: () => { tone(1800, .08, .5, 'square', {to: 900}); noise(.12, 6000, 2000, 1, .7, 'highpass', {wet: .3}); noise(.6, 400, 2500, .6, .5, 'bandpass', {atk: .05, at: .05, wet: .3}); },
@@ -877,7 +878,7 @@ function emote(i){
   me.em = i; me.emSeq++; me.emT = n; bubble(me, EMO[i]); sfx.emo(i, me.ch); $('#emoBar').hidden = true;
 }
 document.querySelectorAll('.ei').forEach(b => b.addEventListener('click', () => emote(+b.dataset.e)));
-addEventListener('keydown', e => { if(e.code >= 'Digit1' && e.code <= 'Digit4') emote(+e.code.slice(5) - 1); });
+addEventListener('keydown', e => { if(e.code >= 'Digit1' && e.code <= 'Digit5') emote(+e.code.slice(5) - 1); });
 press(bBlk, () => blkHeld = true, () => blkHeld = false);
 const keys = {};
 addEventListener('keydown', e => { keys[e.code] = true; if(e.code === 'KeyJ') attack(0); if(e.code === 'KeyU') attack(me.skill); if(e.code === 'Space'){ e.preventDefault(); jump(); } if(e.code === 'KeyL' || e.code === 'ShiftLeft') dash(); });
@@ -909,8 +910,8 @@ function bubble(e, txt){
   if(e === me){ el.className = 'dmg bub mine'; dmgs.push({el, t0: now(), scr: true, dur: 2000}); }
   else { el.className = 'dmg bub'; dmgs.push({el, ent: e, x: e.x, y: 2.45 + (e.y || 0), z: e.z, t0: now(), scr: false, dur: 2000}); }
 }
-const EMO = ['덤벼!', '춤춰라~', 'ㅋㅋㅋㅋㅋ', 'GG'];
-function botEmote(b){ if(!b.fighter) return; b.em = Math.random() < .5 ? 1 : 2; b.emT = now(); bubble(b, EMO[b.em]); sfx.emo(b.em, b.ch); }
+const EMO = ['덤벼!', '춤춰라~', 'ㅋㅋㅋㅋㅋ', 'GG', '응디응디~'];
+function botEmote(b){ if(!b.fighter) return; b.em = [1, 2, 4][Math.floor(Math.random()*3)]; b.emT = now(); bubble(b, EMO[b.em]); sfx.emo(b.em, b.ch); }
 function dmgHurt(txt){ const el = document.createElement('div'); el.className = 'dmg hurt'; el.textContent = txt; $('#dmgs').appendChild(el); dmgs.push({el, t0: now(), scr: true}); }
 function landFx(A, v){
   const big = !!A.crush; freezeUntil = now() + (big ? 120 : 65); shake = Math.max(shake, big ? .3 : .16); fovKick = big ? 7 : 3.5;
@@ -1013,7 +1014,7 @@ function botThink(b, n, dt){
 }
 
 /* ---------- 네트워크 (MQTT 중계) ---------- */
-const BUILD = '13', PROTO = 13;
+const BUILD = '14', PROTO = 14;
 const TOPIC = 'ringduel/v2/' + code;
 const oldWarned = new Set(), gone = new Map();
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -1028,7 +1029,7 @@ function applyRemote(o, g){
   o.blk = !!g.b; o.hp = clamp(num(g.h, 100), 0, 100); o.st = clamp(num(g.s, 100), 0, 100);
   o.rd = num(g.rd, 0); o.rdy = num(g.ry, 0);
   o.ty = clamp(num(g.jy, 0), 0, 2); const sk = clamp(Math.round(num(g.sk, 1)), 1, 3); if(sk !== o.skill){ o.skill = sk; if(state === 'lobby') renderList(); }
-  const es = num(g.es, 0); if(es !== o.emSeq){ const fresh = o.emSeq !== 0 || o.emT > -1e9; o.emSeq = es; const ei = clamp(Math.round(num(g.em, 0)), 0, 3); if(fresh && state !== 'lobby' && es > 0){ o.em = ei; o.emT = now(); bubble(o, EMO[ei]); sfx.emo(ei, o.ch); } else o.emT = 0; }
+  const es = num(g.es, 0); if(es !== o.emSeq){ const fresh = o.emSeq !== 0 || o.emT > -1e9; o.emSeq = es; const ei = clamp(Math.round(num(g.em, 0)), 0, 4); if(fresh && state !== 'lobby' && es > 0){ o.em = ei; o.emT = now(); bubble(o, EMO[ei]); sfx.emo(ei, o.ch); } else o.emT = 0; }
   const wpv = num(g.wp, 0) === 1 ? 1 : 0; if(wpv !== o.wp){ o.wp = wpv; if(state === 'lobby') renderList(); }
   const tt = cleanNick(String(g.tt || '')).slice(0, 14); if(tt !== o.title){ o.title = tt; if(state === 'lobby') renderList(); if(o.tag) o.tag._v = ''; }
   const chv = clamp(Math.round(num(g.ch, 0)), 0, 4); if(chv !== o.ch){ o.ch = chv; if(state === 'lobby') renderList(); }
@@ -1235,12 +1236,16 @@ function animFighter(o, n, dt){
   f.root.rotation.x = o.fall * 1.45;
   f.cloth.emissive.setHex(n < o.flash ? 0x661111 : 0x000000);
   if(f.head.parent === f.body) f.head.rotation.z = 0;
+  f.body.position.x = 0; f.body.rotation.z = 0;
   if(n - o.emT < 2000 && !act && hpOf(o) > 0){
     const et = n - o.emT;
     if(o.em === 0){ ar.rotation.set(1.3 + Math.sin(et/90)*.45, .35, 0); f.body.rotation.x = -.12; }
     else if(o.em === 1){ f.body.position.y = Math.abs(Math.sin(et/120))*.14; f.body.rotation.y = Math.sin(et/240)*.9; ar.rotation.set(2.6 + Math.sin(et/150)*.3, 0, 0); f.armL.rotation.set(2.6 - Math.sin(et/150)*.3, 0, 0); f.shH.rotation.x = -f.armL.rotation.x; f.legL.rotation.x = Math.sin(et/120)*.5; f.legR.rotation.x = -Math.sin(et/120)*.5; }
     else if(o.em === 2){ f.body.rotation.x = -.25 + Math.sin(et/55)*.07; if(f.head.parent === f.body) f.head.rotation.z = Math.sin(et/80)*.25; ar.rotation.set(.9, .4, 0); }
-    else { f.body.rotation.x = Math.min(.7, et/300*.7) * (et < 1700 ? 1 : (2000 - et)/300); ar.rotation.set(.25, 0, 0); }
+    else if(o.em === 3){ f.body.rotation.x = Math.min(.7, et/300*.7) * (et < 1700 ? 1 : (2000 - et)/300); ar.rotation.set(.25, 0, 0); }
+    else { const turn = Math.min(1, et/250) * (et < 1750 ? 1 : (2000 - et)/250), w = Math.sin(et/65);
+      f.body.rotation.set(.45*turn, Math.PI*turn, w*.32*turn); f.body.position.x = w*.07*turn; f.body.position.y = Math.abs(Math.sin(et/65))*.04;
+      ar.rotation.set(.3, .2, 0); f.armL.rotation.set(.3, -.2, 0); f.shH.rotation.x = -.3; f.legL.rotation.x = w*.25; f.legR.rotation.x = -w*.25; if(f.head.parent === f.body) f.head.rotation.z = -w*.15; }
   }
 }
 function endRound(n, forced, label){
