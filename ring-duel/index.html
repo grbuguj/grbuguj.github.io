@@ -149,7 +149,7 @@ body.cine #ctl,body.cine #sk,body.cine #joyHint{visibility:hidden!important}body
       <div id="conn"><i></i><span id="connT">연결 중…</span></div>
       <div id="lobbyMsg" style="font-size:14px;margin-top:6px;opacity:.85"></div>
       <ul id="plist"></ul>
-      <div class="skp"><span class="seg" role="group" aria-label="캐릭터 선택"><button class="btn chb" data-c="0">기사</button><button class="btn chb" data-c="1">미소녀</button><button class="btn chb" data-c="2">돼지</button></span> <span class="seg" role="group" aria-label="스킬 선택"><button class="btn sp" data-s="1">강베기</button><button class="btn sp" data-s="2">회전베기</button><button class="btn sp" data-s="3">방패치기</button></span><div id="skD"></div></div>
+      <div class="skp"><span class="seg" role="group" aria-label="캐릭터 선택"><button class="btn chb" data-c="0">기사</button><button class="btn chb" data-c="1">미소녀</button><button class="btn chb" data-c="2">돼지</button><button class="btn chb" data-c="3">뚱냥이</button><button class="btn chb" data-c="4">꼬꼬닭</button></span> <span class="seg" role="group" aria-label="무기 선택"><button class="btn wpb" data-w="0">검</button><button class="btn wpb" data-w="1">망치</button></span> <span class="seg" role="group" aria-label="스킬 선택"><button class="btn sp" data-s="1">강베기</button><button class="btn sp" data-s="2">회전베기</button><button class="btn sp" data-s="3">방패치기</button></span><div id="skD"></div></div>
       <div class="nk"><label for="nick">닉네임</label><input id="nick" maxlength="10" autocomplete="off" placeholder="닉네임"><button class="btn pri" id="bReady">준비</button></div>
       <div id="portrait" hidden>폰을 가로로 돌리면 더 잘 보여요</div>
     </div>
@@ -162,7 +162,7 @@ body.cine #ctl,body.cine #sk,body.cine #joyHint{visibility:hidden!important}body
       <button class="btn" id="bCopy">링크 복사</button>
       <button class="btn" id="bFs">전체 화면</button>
     </div>
-    <p class="help">다른 폰에서 'QR 찍어서 입장'으로 이 QR을 찍고, 모두 준비를 누르면 시작해요. 5초 동안 안 맞으면 체력이 조금씩 차요. 캐릭터와 스킬은 시작 전에 골라요. 1분이 지나면 20초 추가 시간(강화)이 붙고, 그래도 안 끝나면 체력 높은 쪽이 승리해요. 점프하면 베기·회전베기·방패치기를 피할 수 있지만 강베기는 맞아요. 베기는 상대가 정면 가까이 있을 때 맞아요. 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 회사 와이파이에서 연결이 안 되면 한 폰을 LTE로 바꿔보세요.</p>
+    <p class="help">다른 폰에서 'QR 찍어서 입장'으로 이 QR을 찍고, 모두 준비를 누르면 시작해요. 5초 동안 안 맞으면 체력이 조금씩 차요. 캐릭터·무기·스킬은 시작 전에 골라요. 1분이 지나면 20초 추가 시간(강화)이 붙고, 그래도 안 끝나면 체력 높은 쪽이 승리해요. 점프하면 베기·회전베기·방패치기를 피할 수 있지만 강베기는 맞아요. 베기는 상대가 정면 가까이 있을 때 맞아요. 방패를 정면으로 들면 막고, 막힌 쪽은 잠깐 휘청여요. 방패는 노란 게이지를 써서 계속 버티면 깨져요. 로그인은 필요 없어요. 회사 와이파이에서 연결이 안 되면 한 폰을 LTE로 바꿔보세요.</p>
   </div>
 </div>
 <div class="ov" id="scan" hidden>
@@ -215,7 +215,10 @@ const ATK = [
 const ATK_OT = ATK.map(a => Object.assign({}, a, {sw: a.sw*.75, a0: a.a0*.75, a1: a.a1*.75, cd: a.cd*.7}));
 const FAST = location.search.indexOf('fast') >= 0, FIGHT_MS = FAST ? 7000 : 60000, OTI_MS = 3600, OT_MS = FAST ? 5000 : 20000;
 let state = 'lobby';
-const K = v => (state === 'ot' ? ATK_OT : ATK)[v] || ATK[0];
+const HAM = {name:'망치', sw:600, a0:200, a1:380, dmg:25, range:2.25, arc:.95, cost:46, cd:860};
+const HAM_OT = Object.assign({}, HAM, {sw: HAM.sw*.75, a0: HAM.a0*.75, a1: HAM.a1*.75, cd: HAM.cd*.7});
+const WPN = ['검', '망치'], WPD = ['빠르고 가벼움 · 피해 18', '느리지만 묵직함 · 피해 25, 방패 게이지 많이 깎음'];
+const K = (v, wp) => (v === 0 && wp === 1) ? (state === 'ot' ? HAM_OT : HAM) : ((state === 'ot' ? ATK_OT : ATK)[v] || ATK[0]);
 const LIVE = () => state === 'fight' || state === 'ot';
 
 /* ---------- 방 코드 ---------- */
@@ -345,6 +348,16 @@ function makeSword(){
   const pom = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), gold); pom.position.y = -.11;
   s.add(blade, tip, guard, grip, pom); return s;
 }
+function makeHammer(){
+  const s = new THREE.Group();
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, .9, 8), leather); handle.position.y = .35;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(.34, .2, .2), steel); head.position.y = .82;
+  const band = new THREE.Mesh(new THREE.BoxGeometry(.08, .22, .22), gold); band.position.y = .82;
+  const capL = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .04, 12), steel); capL.rotation.z = Math.PI/2; capL.position.set(-.19, .82, 0);
+  const capR = capL.clone(); capR.position.x = .19;
+  s.add(handle, head, band, capL, capR); return s;
+}
+const makeWeapon = wp => wp === 1 ? makeHammer() : makeSword();
 function makeShield(col){
   const s = new THREE.Group();
   const face = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .05, 28), M(col, {roughness: .6}));
@@ -354,16 +367,16 @@ function makeShield(col){
   const band = new THREE.Mesh(new THREE.BoxGeometry(.08, .66, .02), gold); band.position.z = -.03;
   s.add(face, rim, band, boss); return s;
 }
-const skinM = M(0xffdcc6), pinkM = M(0xffa3b8), pinkD = M(0xe57a92), blackM = M(0x111111), whiteM = new THREE.MeshBasicMaterial({color: 0xffffff}), hairM = M(0xff8cc6), blushM = M(0xff8fae), stockM = M(0xf2ede6);
-function makeFighter(col, ch){
+const catM = M(0xf2a24a), catD = M(0xc9772a), creamM = M(0xfff1dc), chickM = M(0xfbfbf6), combM = M(0xe8322f), beakM = M(0xffb21f), skinM = M(0xffdcc6), pinkM = M(0xffa3b8), pinkD = M(0xe57a92), blackM = M(0x111111), whiteM = new THREE.MeshBasicMaterial({color: 0xffffff}), hairM = M(0xff8cc6), blushM = M(0xff8fae), stockM = M(0xf2ede6);
+function makeFighter(col, ch, wp){
   ch = ch || 0;
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const cloth = M(col, {roughness: .7}), dark = M(0x23262e);
   const mk = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
-  const legM = ch === 2 ? pinkM : ch === 1 ? stockM : dark, armM = ch === 2 ? pinkM : cloth;
+  const legM = ch === 2 ? pinkM : ch === 1 ? stockM : ch === 3 ? catM : ch === 4 ? beakM : dark, armM = ch === 2 ? pinkM : ch === 3 ? catM : ch === 4 ? chickM : cloth;
   const legL = new THREE.Group(), legR = new THREE.Group();
   legL.position.set(-.13, .8, 0); legR.position.set(.13, .8, 0);
-  const lg = ch === 1 ? new THREE.BoxGeometry(.15, .8, .17) : new THREE.BoxGeometry(.2, .8, .24);
+  const lg = ch === 1 ? new THREE.BoxGeometry(.15, .8, .17) : ch === 4 ? new THREE.BoxGeometry(.07, .8, .07) : new THREE.BoxGeometry(.2, .8, .24);
   legL.add(mk(lg, legM, 0, -.4, 0)); legR.add(mk(lg, legM, 0, -.4, 0));
   body.add(legL, legR);
   const head = new THREE.Group(); head.position.set(0, ch === 2 ? 1.66 : 1.64, 0); body.add(head);
@@ -381,6 +394,27 @@ function makeFighter(col, ch){
     head.add(mk(new THREE.SphereGeometry(.17, 18, 14), skinM, 0, 0, 0), hcap, mk(new THREE.BoxGeometry(.3, .08, .07), hairM, 0, .11, -.13),
       mk(new THREE.BoxGeometry(.32, .4, .1), hairM, 0, -.16, .12), eye(-.065), eye(.065), hl(-.055), hl(.075), bl(-.105), bl(.105),
       tail(-.22, .35), tail(.22, -.35), mk(new THREE.BoxGeometry(.18, .08, .06), cloth, 0, .2, .06));
+  } else if(ch === 3){
+    const bod = mk(new THREE.SphereGeometry(.34, 18, 14), catM, 0, 1.14, 0); bod.scale.set(1, 1.15, .9);
+    const bel = mk(new THREE.SphereGeometry(.26, 16, 12), creamM, 0, 1.08, -.12); bel.scale.set(1, 1.1, .6);
+    const tail = mk(new THREE.CylinderGeometry(.05, .04, .6, 10), catM, 0, 1.0, .38); tail.rotation.x = -.9;
+    body.add(bod, bel, tail, mk(new THREE.CylinderGeometry(.3, .3, .1, 18), cloth, 0, 1.42, 0));
+    const ear = (x, r) => { const e = mk(new THREE.ConeGeometry(.07, .15, 4), catM, x, .18, -.02); e.rotation.z = r; return e; };
+    const wh = (x, y, r) => { const w = mk(new THREE.BoxGeometry(.16, .008, .008), blackM, x, y, -.19); w.rotation.z = r; return w; };
+    const eye = x => { const e = mk(new THREE.SphereGeometry(.03, 10, 8), blackM, x, .03, -.18); e.scale.set(1, 1.3, .5); return e; };
+    head.add(mk(new THREE.SphereGeometry(.21, 18, 14), catM, 0, 0, 0), ear(-.13, .35), ear(.13, -.35), eye(-.075), eye(.075),
+      mk(new THREE.SphereGeometry(.025, 8, 6), pinkD, 0, -.03, -.205), mk(new THREE.SphereGeometry(.07, 12, 10), creamM, 0, -.07, -.16),
+      wh(-.15, -.04, .12), wh(-.15, -.07, -.08), wh(.15, -.04, -.12), wh(.15, -.07, .08),
+      mk(new THREE.BoxGeometry(.04, .02, .12), catD, 0, .17, -.1), mk(new THREE.BoxGeometry(.04, .02, .1), catD, -.07, .15, -.12), mk(new THREE.BoxGeometry(.04, .02, .1), catD, .07, .15, -.12));
+  } else if(ch === 4){
+    const egg = mk(new THREE.SphereGeometry(.32, 18, 14), chickM, 0, 1.12, 0); egg.scale.set(1, 1.3, 1.05);
+    const tailF = mk(new THREE.ConeGeometry(.14, .3, 8), chickM, 0, 1.25, .36); tailF.rotation.x = -1.1;
+    body.add(egg, tailF, mk(new THREE.TorusGeometry(.2, .05, 8, 18), cloth, 0, 1.45, 0));
+    body.children[body.children.length - 1].rotation.x = Math.PI/2;
+    const beak = mk(new THREE.ConeGeometry(.06, .16, 10), beakM, 0, -.02, -.2); beak.rotation.x = -Math.PI/2;
+    const comb = x => mk(new THREE.SphereGeometry(.05, 10, 8), combM, 0, .17, x);
+    head.add(mk(new THREE.SphereGeometry(.17, 18, 14), chickM, 0, 0, 0), beak, mk(new THREE.SphereGeometry(.045, 10, 8), combM, 0, -.11, -.15),
+      comb(-.08), comb(-.01), comb(.06), mk(new THREE.SphereGeometry(.025, 8, 6), blackM, -.08, .04, -.14), mk(new THREE.SphereGeometry(.025, 8, 6), blackM, .08, .04, -.14));
   } else {
     const belly = mk(new THREE.SphereGeometry(.36, 18, 14), pinkM, 0, 1.12, 0); belly.scale.y = 1.12;
     body.add(belly, mk(new THREE.CylinderGeometry(.37, .37, .13, 18), cloth, 0, 1.08, 0), mk(new THREE.SphereGeometry(.05, 8, 6), pinkD, 0, .8, .32));
@@ -392,7 +426,7 @@ function makeFighter(col, ch){
   }
   const armR = new THREE.Group(); armR.rotation.order = 'YXZ'; armR.position.set(ch === 2 ? .42 : .37, 1.42, 0);
   armR.add(mk(new THREE.BoxGeometry(.13, .58, .13), armM, 0, -.29, 0));
-  const sw = makeSword(); sw.position.y = -.58; sw.rotation.x = Math.PI + 1.0; armR.add(sw);
+  const sw = makeWeapon(wp); sw.position.y = -.58; sw.rotation.x = Math.PI + 1.0; armR.add(sw);
   const glow = new THREE.Mesh(new THREE.BoxGeometry(.12, .95, .06), glowM); glow.position.y = .6; glow.visible = false; sw.add(glow);
   const armL = new THREE.Group(); armL.rotation.order = 'YXZ'; armL.position.set(ch === 2 ? -.42 : -.37, 1.42, 0);
   armL.add(mk(new THREE.BoxGeometry(.13, .52, .13), armM, 0, -.26, 0));
@@ -406,7 +440,8 @@ function reattachHead(f){ if(f && f.head.parent !== f.body){ f.body.add(f.head);
 
 /* 내 손(1인칭) */
 const vm = new THREE.Group(); cam.add(vm);
-const vSw = new THREE.Group(); vm.add(vSw); vSw.add(makeSword());
+const vSw = new THREE.Group(); vm.add(vSw); let vWeap = makeSword(); vSw.add(vWeap);
+function setVmWeapon(wp){ vSw.remove(vWeap); vWeap = makeWeapon(wp); vSw.add(vWeap); }
 const vGlow = new THREE.Mesh(new THREE.BoxGeometry(.1, .92, .05), glowM); vGlow.position.y = .6; vGlow.visible = false; vSw.add(vGlow);
 const vSh = new THREE.Group(); vm.add(vSh);
 let vShield = makeShield(0x2f7bff); vSh.add(vShield); vSh.scale.setScalar(.6);
@@ -494,9 +529,16 @@ const sfx = {
   ko: () => { tone(70, 1.2, 1, 'sine', {to: 30, dist: true, wet: .3}); noise(2.4, 500, 900, .5, .5, 'bandpass', {atk: .5, wet: .6, at: .1}); sfx.bell(); },
   jump: () => noise(.18, 300, 1200, .8, .35, 'bandpass', {atk: .02}),
   land: () => { tone(110, .12, .5, 'sine', {to: 50, dist: true}); noise(.08, 800, 200, 1, .3, 'lowpass'); },
-  voice: ch => { if(ch === 2){ [0, .12].forEach(at => { tone(320, .1, .45, 'sawtooth', {to: 170, at}); noise(.08, 700, 400, 2, .3, 'bandpass', {at}); }); }
+  voice: ch => { if(ch === 3){ tone(700, .32, .25, 'triangle', {to: 1100, glide: .12}); tone(1100, .2, .18, 'triangle', {to: 600, at: .14}); return; }
+    if(ch === 4){ [0, .07, .14, .3].forEach((at, i) => tone(i === 3 ? 1200 : 900, i === 3 ? .22 : .06, .3, 'square', {to: i === 3 ? 700 : 1300, at})); return; }
+    if(ch === 2){ [0, .12].forEach(at => { tone(320, .1, .45, 'sawtooth', {to: 170, at}); noise(.08, 700, 400, 2, .3, 'bandpass', {at}); }); }
     else if(ch === 1){ tone(950, .2, .22, 'triangle', {to: 1350}); tone(1900, .14, .07, 'sine', {to: 2500}); }
     else { tone(150, .2, .35, 'sawtooth', {to: 95, dist: true}); } },
+  twinkle: () => { [0, .08, .16].forEach((at, i) => tone(2093*(1 + i*.26), .35, .18, 'sine', {at, to: 2093*(1 + i*.26), wet: .6})); },
+  homerun: () => { tone(1800, .08, .5, 'square', {to: 900}); noise(.12, 6000, 2000, 1, .7, 'highpass', {wet: .3}); noise(.6, 400, 2500, .6, .5, 'bandpass', {atk: .05, at: .05, wet: .3}); },
+  splat: () => { tone(70, .5, 1.1, 'sine', {to: 30, dist: true, wet: .3}); noise(.3, 900, 120, .8, .8, 'lowpass', {dist: true}); tone(180, .45, .35, 'triangle', {to: 520, at: .12}); },
+  shatter: () => { noise(.5, 9000, 2500, .5, .8, 'highpass', {wet: .5}); for(let i = 0; i < 7; i++) tone(1500 + Math.random()*2500, .12, .12, 'triangle', {at: i*.04 + Math.random()*.03, wet: .4}); tone(80, .4, .7, 'sine', {to: 35, dist: true}); },
+  bonk: () => { tone(260, .25, .6, 'square', {to: 140, dist: true}); noise(.1, 1500, 600, 2, .6, 'bandpass'); },
   slash: () => { noise(.35, 200, 5000, .7, .9, 'bandpass', {atk: .02, wet: .4}); tone(90, .5, .9, 'sine', {to: 35, dist: true, at: .05}); },
   boom: () => { tone(55, 1.6, 1.2, 'sine', {to: 25, dist: true, wet: .5}); noise(1.2, 1200, 80, .6, 1, 'lowpass', {dist: true, wet: .6}); tone(110, .8, .5, 'square', {to: 40, dist: true}); },
   heal: () => tone(1046, .18, .1, 'sine', {to: 1568, wet: .4}),
@@ -506,7 +548,7 @@ const sfx = {
 const COLS = [0x2f7bff, 0xe2363b, 0xe0a526], CNAMES = ['파랑', '빨강', '노랑'], CCSS = ['#2f7bff', '#e2363b', '#e0a526'];
 const myId = Math.random().toString(36).slice(2, 10);
 function mkEnt(id){
-  return {id, ch:0, name:'', nick:'', r:0, skill:1, y:0, vy:0, ty:0, hitT:0, regen:0, x:0, z:0, yaw:0, tx:0, tz:0, tyaw:0, hp:100, st:100, blk:false, atk:0, kind:0, atkStart:-1e9, stun:0, gb:0, gbf:0,
+  return {id, ch:0, wp:0, name:'', nick:'', r:0, skill:1, y:0, vy:0, ty:0, hitT:0, regen:0, x:0, z:0, yaw:0, tx:0, tz:0, tyaw:0, hp:100, st:100, blk:false, atk:0, kind:0, atkStart:-1e9, stun:0, gb:0, gbf:0,
     ready:[0,0,0,0], hits:new Set(), rd:0, rdy:0, seenBk:'', seenHt:'', first:true, walk:0, fall:0, flash:0, slot:0, fighter:null, bot:null, last:0, seq:-1, ui:null};
 }
 const me = Object.assign(mkEnt(myId), {name:'나', skill:1, pitch:0, dashT:0, dashCd:0, dx:0, dz:0, kbT:0, kbx:0, kbz:0, deadT:0});
@@ -537,18 +579,22 @@ const SKD = ['', '느리게 내려쳐 큰 피해, 막혀도 방패를 거의 깨
 try{ const v = +localStorage.getItem('ringduel-skill'); if(v >= 1 && v <= 3) me.skill = v; }catch(e){}
 function showSkill(){
   document.querySelectorAll('.sp').forEach(b => b.classList.toggle('on', +b.dataset.s === me.skill));
-  $('#skD').textContent = SKD[me.skill];
+  $('#skD').textContent = WPN[me.wp] + ': ' + WPD[me.wp] + ' · ' + ATK[me.skill].name + ': ' + SKD[me.skill];
   const b = $('#s1'); b.dataset.s = me.skill; b.setAttribute('aria-label', ATK[me.skill].name);
   const sp = b.firstElementChild; sp.dataset.l = me.skill === 2 ? '회전' : ATK[me.skill].name; sp.textContent = sp.dataset.l; b.dataset.cd = '';
 }
 document.querySelectorAll('.sp').forEach(b => b.addEventListener('click', () => { me.skill = +b.dataset.s; try{ localStorage.setItem('ringduel-skill', me.skill); }catch(e){} showSkill(); renderList(); }));
 showSkill();
-const CHN = ['기사', '미소녀', '돼지'];
-try{ const v = +localStorage.getItem('ringduel-ch'); if(v >= 0 && v <= 2) me.ch = v; }catch(e){}
-function rebuildMe(){ if(me.fighter) scene.remove(me.fighter.root); me.fighter = makeFighter(COLS[me.slot], me.ch); me.fighter.root.visible = false; }
+const CHN = ['기사', '미소녀', '돼지', '뚱냥이', '꼬꼬닭'];
+try{ const v = +localStorage.getItem('ringduel-ch'); if(v >= 0 && v <= 4) me.ch = v; }catch(e){}
+function rebuildMe(){ if(me.fighter) scene.remove(me.fighter.root); me.fighter = makeFighter(COLS[me.slot], me.ch, me.wp); me.fighter.root.visible = false; }
 function showCh(){ document.querySelectorAll('.chb').forEach(b => b.classList.toggle('on', +b.dataset.c === me.ch)); }
 document.querySelectorAll('.chb').forEach(b => b.addEventListener('click', () => { me.ch = +b.dataset.c; try{ localStorage.setItem('ringduel-ch', me.ch); }catch(e){} showCh(); rebuildMe(); sfx.voice(me.ch); renderList(); }));
 showCh();
+try{ const v = +localStorage.getItem('ringduel-wp'); if(v === 0 || v === 1) me.wp = v; }catch(e){}
+function showWp(){ document.querySelectorAll('.wpb').forEach(b => b.classList.toggle('on', +b.dataset.w === me.wp)); setVmWeapon(me.wp); const d = $('#skD'); if(d) d.textContent = WPN[me.wp] + ': ' + WPD[me.wp] + ' · ' + ATK[me.skill].name + ': ' + SKD[me.skill]; }
+document.querySelectorAll('.wpb').forEach(b => b.addEventListener('click', () => { me.wp = +b.dataset.w; try{ localStorage.setItem('ringduel-wp', me.wp); }catch(e){} showWp(); rebuildMe(); renderList(); }));
+showWp();
 const nameOf = e => e === me ? (me.nick || '나') : (e.nick || CNAMES[e.slot]) + (e.bot ? ' 봇' : '');
 function setReady(v){ me.r = v ? 1 : 0; const b = $('#bReady'); b.classList.toggle('on', !!v); b.textContent = v ? '준비 완료' : '준비'; renderList(); }
 $('#bReady').addEventListener('click', () => { audio(); setReady(!me.r); if(me.r) sfx.beep(false); });
@@ -563,7 +609,7 @@ function renderList(){
     const dot = document.createElement('i'), nm = document.createElement('span'), st = document.createElement('b');
     if(e){ dot.style.background = CCSS[e.slot]; nm.textContent = nameOf(e) + (e === me && me.nick ? ' (나)' : ''); st.textContent = e.r ? '준비' : '대기'; if(e.r) st.className = 'ok'; }
     else { dot.style.background = 'rgba(255,255,255,.2)'; nm.textContent = '빈 자리 · QR로 초대'; nm.style.opacity = .5; }
-    if(e){ const em = document.createElement('em'); em.textContent = CHN[e.ch] + ' · ' + (ATK[e.skill] ? ATK[e.skill].name : '') + (e !== me ? ' · ' + netLabel(e) : ''); li.append(dot, nm, em, st); } else li.append(dot, nm); ul.append(li);
+    if(e){ const em = document.createElement('em'); em.textContent = CHN[e.ch] + ' · ' + WPN[e.wp] + ' · ' + (ATK[e.skill] ? ATK[e.skill].name : '') + (e !== me ? ' · ' + netLabel(e) : ''); li.append(dot, nm, em, st); } else li.append(dot, nm); ul.append(li);
   }
 }
 function buildOpBars(){
@@ -582,7 +628,7 @@ function assignSlots(){
   others.forEach(o => {
     o.name = nameOf(o);
     if(o.fighter) scene.remove(o.fighter.root);
-    o.fighter = makeFighter(COLS[o.slot], o.ch); o.fighter.root.visible = false;
+    o.fighter = makeFighter(COLS[o.slot], o.ch, o.wp); o.fighter.root.visible = false;
   });
   rebuildMe();
   vSh.remove(vShield); vShield = makeShield(COLS[me.slot]); vSh.add(vShield);
@@ -599,15 +645,17 @@ function slotPos(slot, n){
 function spawn(){
   const N = 1 + others.length;
   const reset = e => Object.assign(e, {hp:100, st:100, blk:false, kind:0, atkStart:-1e9, stun:0, gb:0, gbf:0, ready:[0,0,0,0], fall:0, flash:0, hits:new Set(), hitT:0, regen:0, y:0, vy:0});
+  allEnts().forEach(e => e.deadAt = 0);
   const p = slotPos(me.slot, N); reset(me);
   Object.assign(me, {x:p.x, z:p.z, yaw:p.yaw, pitch:0, dashT:0, dashCd:0, kbT:0, deadT:0});
   others.forEach(o => {
     const q = slotPos(o.slot, N);
     Object.assign(o, {x:q.x, z:q.z, tx:q.x, tz:q.z, yaw:q.yaw, tyaw:q.yaw, fall:0, atkStart:-1e9, kind:0, gbf:0});
     if(o.bot){ reset(o); Object.assign(o.bot, {next: now() + 600 + Math.random()*800, decided:false}); }
-    if(o.fighter){ o.fighter.root.visible = true; reattachHead(o.fighter); o.fighter.root.rotation.set(0, 0, 0); }
+    if(o.fighter){ o.fighter.root.visible = true; reattachHead(o.fighter); o.fighter.root.rotation.set(0, 0, 0); o.fighter.root.scale.set(1, 1, 1); }
   });
-  reattachHead(me.fighter); if(me.fighter) me.fighter.root.rotation.set(0, 0, 0);
+  reattachHead(me.fighter); if(me.fighter){ me.fighter.root.rotation.set(0, 0, 0); me.fighter.root.scale.set(1, 1, 1); }
+  clearDebris();
   myBk = myHt = ''; meFall = 0; outShown = false; cine = null; document.body.classList.remove('cine'); $('#cineSub').textContent = ''; fightT = 0;
 }
 function clearOthers(){ others.forEach(o => { if(o.fighter) scene.remove(o.fighter.root); }); others = []; $('#ops').textContent = ''; }
@@ -633,7 +681,7 @@ const portrait = () => { $('#portrait').hidden = innerWidth > innerHeight; };
 $('#bBot').addEventListener('click', () => {
   audio(); clearOthers(); mode = 'bot';
   const nb = CAP - 1;
-  for(let i = 0; i < nb; i++){ const b = mkEnt('bot' + i); b.skill = 1 + Math.floor(Math.random()*3); b.ch = Math.floor(Math.random()*3); b.bot = {blkPlan:false, decided:false, strafe:0, strafeT:0, next:0, sawBlock:-1e9}; others.push(b); }
+  for(let i = 0; i < nb; i++){ const b = mkEnt('bot' + i); b.skill = 1 + Math.floor(Math.random()*3); b.ch = Math.floor(Math.random()*5); b.wp = Math.random() < .5 ? 0 : 1; b.bot = {blkPlan:false, decided:false, strafe:0, strafeT:0, next:0, sawBlock:-1e9}; others.push(b); }
   assignSlots(); rd = 0; wins = {}; startCount();
 });
 $('#bCopy').addEventListener('click', () => { navigator.clipboard.writeText(joinUrl).then(()=>toast('링크를 복사했어요'), ()=>toast(joinUrl)); });
@@ -720,7 +768,7 @@ function startAttack(e, kind, n){ e.kind = kind; e.atk++; e.atkStart = n; e.hits
 function attack(kind){
   kind = kind || 0; const n = now();
   if(kind && kind !== me.skill) return;
-  if(!LIVE() || me.hp <= 0 || n < me.stun || n - me.atkStart < K(me.kind).cd || me.blk || n < me.ready[kind]) return;
+  if(!LIVE() || me.hp <= 0 || n < me.stun || n - me.atkStart < K(me.kind, me.wp).cd || me.blk || n < me.ready[kind]) return;
   startAttack(me, kind, n); atkSfx(kind, 1);
 }
 function atkSfx(kind, v){
@@ -821,7 +869,7 @@ function resolveAttacks(n){
   const ents = allEnts();
   for(const a of ents){
     if(hpOf(a) <= 0 || (!local(a) && !a.fighter)) continue;
-    const A = K(a.kind), e = n - a.atkStart;
+    const A = K(a.kind, a.wp), e = n - a.atkStart;
     if(e < A.a0 || e > A.a1 + 120) continue;
     for(const v of ents){
       if(a === me && v !== me && !local(v) && v.fighter && hpOf(v) > 0 && !a.hits.has(v.id)){
@@ -850,7 +898,7 @@ function botThink(b, n, dt){
   const dx = t.x - b.x, dz = t.z - b.z, d = Math.hypot(dx, dz) || 1;
   b.yaw += wrap(Math.atan2(-dx, -dz) - b.yaw) * (1 - Math.exp(-L.turn*dt));
   let threat = false;
-  for(const e of allEnts()) if(e !== b && e.hp > 0){ const sw = n - e.atkStart; if(sw > 60 && sw < K(e.kind).a1 + 40 && Math.hypot(e.x - b.x, e.z - b.z) < 3.2) threat = true; }
+  for(const e of allEnts()) if(e !== b && e.hp > 0){ const sw = n - e.atkStart; if(sw > 60 && sw < K(e.kind, e.wp).a1 + 40 && Math.hypot(e.x - b.x, e.z - b.z) < 3.2) threat = true; }
   if(threat && !B.decided){ B.decided = true; B.blkPlan = Math.random() < L.blk; if(!B.blkPlan && b.y <= 0 && n >= b.stun && Math.random() < L.jump){ b.vy = JV; } }
   if(!threat) B.decided = false;
   b.blk = B.blkPlan && threat && n >= b.gb && b.st > 0 && n >= b.stun;
@@ -864,7 +912,7 @@ function botThink(b, n, dt){
   b.x = clamp(b.x + mx*sp*dt, -H, H); b.z = clamp(b.z + mz*sp*dt, -H, H);
   for(const e of allEnts()) if(e !== b){ const ex = b.x - e.x, ez = b.z - e.z, ed = Math.hypot(ex, ez); if(ed < 1.2 && ed > .001){ b.x = clamp(e.x + ex/ed*1.2, -H, H); b.z = clamp(e.z + ez/ed*1.2, -H, H); } }
   if(n - t.atkStart < 200 && t.blk) B.sawBlock = n;
-  if(d < 2.15 && n > B.next && n >= b.stun && !b.blk && n - b.atkStart > K(b.kind).cd){
+  if(d < 2.15 && n > B.next && n >= b.stun && !b.blk && n - b.atkStart > K(b.kind, b.wp).cd){
     let k = 0;
     const j = b.skill;
     if(Math.random() < L.skill && n >= b.ready[j] && d < ATK[j].range - .15){
@@ -877,7 +925,7 @@ function botThink(b, n, dt){
 }
 
 /* ---------- 네트워크 (MQTT 중계) ---------- */
-const BUILD = '8', PROTO = 8;
+const BUILD = '11', PROTO = 11;
 const TOPIC = 'ringduel/v2/' + code;
 const oldWarned = new Set(), gone = new Map();
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -892,7 +940,8 @@ function applyRemote(o, g){
   o.blk = !!g.b; o.hp = clamp(num(g.h, 100), 0, 100); o.st = clamp(num(g.s, 100), 0, 100);
   o.rd = num(g.rd, 0); o.rdy = num(g.ry, 0);
   o.ty = clamp(num(g.jy, 0), 0, 2); const sk = clamp(Math.round(num(g.sk, 1)), 1, 3); if(sk !== o.skill){ o.skill = sk; if(state === 'lobby') renderList(); }
-  const chv = clamp(Math.round(num(g.ch, 0)), 0, 2); if(chv !== o.ch){ o.ch = chv; if(state === 'lobby') renderList(); }
+  const wpv = num(g.wp, 0) === 1 ? 1 : 0; if(wpv !== o.wp){ o.wp = wpv; if(state === 'lobby') renderList(); }
+  const chv = clamp(Math.round(num(g.ch, 0)), 0, 4); if(chv !== o.ch){ o.ch = chv; if(state === 'lobby') renderList(); }
   const nk = cleanNick(g.n), rr = g.r ? 1 : 0;
   if(nk !== o.nick || rr !== o.r){ o.nick = nk; o.r = rr; o.name = nameOf(o); if(o.ui) o.ui.row.querySelector('.nm').textContent = o.name; if(state === 'lobby') renderList(); }
   const gbf = g.g ? 1 : 0; if(gbf && !o.gbf && !o.first && LIVE()){ sfx.crack(); } if(gbf && !o.gbf && !o.first && LIVE()) toast(o.name + ' 방패 파괴!'); o.gbf = gbf;
@@ -900,7 +949,7 @@ function applyRemote(o, g){
   if(o.first){ o.first = false; o.atk = a; o.x = o.tx; o.z = o.tz; o.yaw = o.tyaw; o.seenBk = bk; o.seenHt = ht; return; }
   if(a !== o.atk){ o.atk = a; o.kind = kind; o.atkStart = now(); o.hits = new Set(); atkSfx(kind, .45); }
   const mine = me.id + ':' + me.atk;
-  if(bk !== o.seenBk){ o.seenBk = bk; if(bk === mine){ if(!K(me.kind).crush) me.stun = now() + 520; if(o.pred !== 'b' + me.atk){ blockFx(o); dmgPop(o, '막힘', 'blk'); } } }
+  if(bk !== o.seenBk){ o.seenBk = bk; if(bk === mine){ if(!K(me.kind, me.wp).crush) me.stun = now() + 520; if(o.pred !== 'b' + me.atk){ blockFx(o); dmgPop(o, '막힘', 'blk'); } } }
   if(ht !== o.seenHt){ o.seenHt = ht; if(ht === mine && o.pred !== 'h' + me.atk) hitFx(o); }
 }
 function rosterChanged(left){
@@ -1005,7 +1054,7 @@ function connectAll(){
   });
 }
 function sendPresence(){
-  const msg = JSON.stringify({i: myId, v: PROTO, q: ++seq, x: Math.round(me.x*100)/100, z: Math.round(me.z*100)/100, y: Math.round(me.yaw*1000)/1000, b: me.blk ? 1 : 0, a: me.atk, k: me.kind, h: me.hp, s: Math.round(me.st), g: now() < me.gb ? 1 : 0, bk: myBk, ht: myHt, rd: rd, ry: rdy, n: me.nick, r: me.r, sk: me.skill, jy: Math.round(me.y*100)/100, ch: me.ch});
+  const msg = JSON.stringify({i: myId, v: PROTO, q: ++seq, x: Math.round(me.x*100)/100, z: Math.round(me.z*100)/100, y: Math.round(me.yaw*1000)/1000, b: me.blk ? 1 : 0, a: me.atk, k: me.kind, h: me.hp, s: Math.round(me.st), g: now() < me.gb ? 1 : 0, bk: myBk, ht: myHt, rd: rd, ry: rdy, n: me.nick, r: me.r, sk: me.skill, jy: Math.round(me.y*100)/100, ch: me.ch, wp: me.wp});
   const rs = remotes();
   let needMQ = rs.length < CAP - 1 || seq % 6 === 0;
   rs.forEach(o => { const p = PEERS.get(o.id); if(peerOpen(o.id)){ try{ p.dc.send(msg); }catch(e){ needMQ = true; } } else needMQ = true; });
@@ -1065,7 +1114,7 @@ function animFighter(o, n, dt){
   const sw = Math.min(1, mv/2);
   f.legL.rotation.x = air ? -.7 : Math.sin(o.walk)*.55*sw; f.legR.rotation.x = air ? -.3 : -Math.sin(o.walk)*.55*sw;
   f.body.position.y = Math.abs(Math.sin(o.walk))*.04*sw;
-  const OA = K(o.kind), p = (n - o.atkStart)/OA.sw, ar = f.armR, act = p >= 0 && p < 1;
+  const OA = K(o.kind, o.wp), p = (n - o.atkStart)/OA.sw, ar = f.armR, act = p >= 0 && p < 1;
   f.glow.visible = false; let spin = 0, bash = 0;
   if(act && o.kind === 1){
     const h = OA.a0/OA.sw;
@@ -1098,7 +1147,7 @@ function animFighter(o, n, dt){
 }
 function endRound(n, forced, label){
   const alive = allEnts().filter(e => hpOf(e) > 0), w = forced !== undefined ? forced : (alive[0] || null);
-  state = 'ko'; cine = null; document.body.classList.remove('cine'); $('#cineSub').textContent = ''; if(!label) sfx.ko();
+  state = 'ko'; if(!(cine && cine.type === 'exec')) cine = null; document.body.classList.remove('cine'); $('#cineSub').textContent = ''; if(!label) sfx.ko();
   if(w) wins[w.id] = (wins[w.id] || 0) + 1;
   big.textContent = label || 'K.O.';
   const koT = $('#koT');
@@ -1121,49 +1170,133 @@ function startOT(n){
   for(const e of allEnts()) if(local(e) && e.hp > 0){ e.hp = Math.min(100, e.hp + 30); e.ready = [0,0,0,0]; }
   sfx.beep(true); toast('추가 시간 20초! 강화 적용');
 }
-function startExec(n){
-  const alive = allEnts().filter(e => hpOf(e) > 0).sort((a, b) => hpOf(b) - hpOf(a));
-  if(alive.length < 2){ endRound(n); return; }
-  if(hpOf(alive[0]) === hpOf(alive[1])){ endRound(n, null, '무승부'); sfx.boom(); return; }
-  const W = alive[0], L = alive[alive.length - 1];
+const EXN = ['참수', '하늘 끝까지 홈런', '팬케이크 내려찍기', '방패 볼링 장외', '산산조각'];
+let debris = [];
+function clearDebris(){ debris.forEach(d => scene.remove(d.m)); debris = []; }
+const hashStr = v => { let h = 0; for(let i = 0; i < v.length; i++) h = (h*31 + v.charCodeAt(i)) | 0; return Math.abs(h); };
+function startExec(n, kW, kL){
+  let W = kW, L = kL;
+  if(!W){
+    const alive = allEnts().filter(e => hpOf(e) > 0).sort((a, b) => hpOf(b) - hpOf(a));
+    if(alive.length < 2){ endRound(n); return; }
+    if(hpOf(alive[0]) === hpOf(alive[1])){ endRound(n, null, '무승부'); sfx.boom(); return; }
+    W = alive[0]; L = alive[alive.length - 1];
+  }
   const dx = W.x - L.x, dz = W.z - L.z, d = Math.hypot(dx, dz) || 1;
-  state = 'exec'; document.body.classList.add('cine'); big.textContent = ''; $('#cineSub').textContent = '시간 종료 · 체력이 높은 ' + nameOf(W) + '의 일격';
-  cine = {type: 'exec', t0: n, W, L, wx0: W.x, wz0: W.z, wtx: L.x + dx/d*1.15, wtz: L.z + dz/d*1.15, ux: dx/d, uz: dz/d, headOff: false, over: false, hv: new THREE.Vector3(), hw: new THREE.Vector3()};
+  const exQ = location.search.match(/ex=(\d)/);
+  const kind = exQ ? clamp(+exQ[1], 0, 4) : mode === 'bot' ? Math.floor(Math.random()*5) : (hashStr(W.id + '|' + L.id) + rd) % 5;
+  state = 'exec'; document.body.classList.add('cine'); big.textContent = '';
+  $('#cineSub').textContent = (kW ? '추가 시간 KO · ' : '시간 종료 · ') + nameOf(W) + '의 ' + EXN[kind];
+  cine = {type: 'exec', kind, t0: n, W, L, wx0: W.x, wz0: W.z, wtx: L.x + dx/d*1.15, wtz: L.z + dz/d*1.15, ux: dx/d, uz: dz/d,
+    hit: false, over: false, fling: false, hideL: false, star: false, slowUntil: 0, tOver: [2900, 3200, 2600, 3000, 2900][kind],
+    hv: new THREE.Vector3(), hw: new THREE.Vector3(), lp: new THREE.Vector3(), lv: new THREE.Vector3(), lr: new THREE.Vector3()};
   sfx.bell();
 }
 function fighterOf(e){ return e.fighter; }
+function hitFlash(o){ shake = Math.max(shake, o); $('#flash').style.opacity = Math.min(.6, o); setTimeout(() => $('#flash').style.opacity = 0, 90); if(navigator.vibrate) try{ navigator.vibrate([60, 40, 120]); }catch(e){} }
+function shatter(f, c){
+  f.root.updateMatrixWorld(true);
+  const cen = new THREE.Vector3(); f.root.getWorldPosition(cen); cen.y += .9;
+  f.root.traverse(o => {
+    if(!o.isMesh) return;
+    let vis = true, p = o; while(p){ if(p.visible === false){ vis = false; break; } p = p.parent; }
+    if(!vis) return;
+    const m = new THREE.Mesh(o.geometry, o.material);
+    o.getWorldPosition(m.position); o.getWorldQuaternion(m.quaternion); o.getWorldScale(m.scale); scene.add(m);
+    const dir = m.position.clone().sub(cen); dir.y = Math.abs(dir.y) + .6; dir.normalize();
+    debris.push({m, v: dir.multiplyScalar(3 + Math.random()*4).add(new THREE.Vector3(-c.ux*2, 1.5, -c.uz*2)), w: new THREE.Vector3((Math.random() - .5)*14, (Math.random() - .5)*14, (Math.random() - .5)*14), fy: .06});
+  });
+}
 function poseExec(n, dt){
   const c = cine, t = n - c.t0, W = c.W, L = c.L, fw = fighterOf(W), fl = fighterOf(L);
   if(!fw || !fl) return;
-  fw.root.visible = fl.root.visible = true;
-  const yawW = Math.atan2(c.ux, c.uz), yawL = Math.atan2(-c.ux, -c.uz);
-  const kq = clamp(t/450, 0, 1);
-  fl.root.position.set(L.x, -.36*kq, L.z); fl.root.rotation.set(0, yawL, 0);
-  fl.legL.rotation.x = fl.legR.rotation.x = -1.45*kq; fl.armR.rotation.set(.25, 0, 0); fl.armL.rotation.set(.35, 0, 0); fl.shH.rotation.x = -.35; fl.glow.visible = false;
-  if(t < 1600) fl.body.rotation.set(.32*kq, 0, 0);
-  const aq = ease(clamp(t/700, 0, 1)), wx = lerp(c.wx0, c.wtx, aq), wz = lerp(c.wz0, c.wtz, aq);
-  fw.root.position.set(wx, 0, wz); fw.root.rotation.set(0, yawW, 0); fw.body.position.y = 0;
-  const walk = Math.sin(t/80) * (1 - aq) * .6; fw.legL.rotation.x = walk; fw.legR.rotation.x = -walk;
-  const ar = fw.armR;
-  if(t < 700){ ar.rotation.set(.55, 0, 0); fw.body.rotation.set(0, 0, 0); fw.glow.visible = false; }
-  else if(t < 1450){ const q = ease((t - 700)/750); ar.rotation.set(lerp(.55, 1.5, q), lerp(0, -1.55, q), 0); fw.body.rotation.set(0, .55*q, 0); fw.glow.visible = true; }
-  else if(t < 1620){ const q = ease((t - 1450)/170); ar.rotation.set(1.5, lerp(-1.55, 1.35, q), 0); fw.body.rotation.set(0, lerp(.55, -.45, q), 0); fw.glow.visible = true; }
-  else { ar.rotation.set(1.5, 1.35, 0); fw.glow.visible = false; }
-  if(t >= 1540 && !c.headOff){
-    c.headOff = true; const h = fl.head; scene.attach(h);
-    const px = -c.uz, pz = c.ux;
-    c.hv.set(px*2.4 - c.ux*.8, 3.4, pz*2.4 - c.uz*.8); c.hw.set(6, 9, 4);
-    burst(h.position.x, h.position.y, h.position.z, 'y', 26); sfx.slash(); shake = .45; $('#flash').style.opacity = .55; setTimeout(() => $('#flash').style.opacity = 0, 90);
-    if(navigator.vibrate) try{ navigator.vibrate([60, 40, 120]); }catch(e){}
+  fw.root.visible = true; if(!c.hideL) fl.root.visible = true;
+  const yawW = Math.atan2(c.ux, c.uz), yawL = Math.atan2(-c.ux, -c.uz), kq = clamp(t/450, 0, 1);
+  const sdt = dt * (t < c.slowUntil ? .3 : 1);
+  if(!c.hit){
+    fl.root.position.set(L.x, -.36*kq, L.z); fl.root.rotation.set(0, yawL, 0);
+    fl.legL.rotation.x = fl.legR.rotation.x = -1.45*kq; fl.armR.rotation.set(.25, 0, 0); fl.armL.rotation.set(.35, 0, 0); fl.shH.rotation.x = -.35; fl.glow.visible = false; fl.body.rotation.set(.32*kq, 0, 0); fl.body.position.y = 0;
   }
-  if(c.headOff){
-    const ts = t < 2700 ? .3 : 1, h = fl.head, hd = dt*ts;
-    c.hv.y -= 9*hd; h.position.addScaledVector(c.hv, hd); h.rotation.x += c.hw.x*hd; h.rotation.y += c.hw.y*hd; h.rotation.z += c.hw.z*hd;
-    if(h.position.y < .2){ h.position.y = .2; c.hv.y *= -.35; c.hv.x *= .6; c.hv.z *= .6; c.hw.multiplyScalar(.6); }
-    const fq = ease(clamp((t - 1700)/900, 0, 1)); fl.body.rotation.set(.32 + fq*1.1, 0, 0);
+  const aq = ease(clamp(t/700, 0, 1)); let wx = lerp(c.wx0, c.wtx, aq), wz = lerp(c.wz0, c.wtz, aq), wy = 0;
+  const walk = Math.sin(t/80) * (1 - aq) * .6; fw.legL.rotation.x = walk; fw.legR.rotation.x = -walk; fw.body.position.y = 0;
+  const ar = fw.armR, al = fw.armL; fw.glow.visible = false; fw.body.rotation.set(0, 0, 0); al.rotation.set(.75, .15, 0); ar.rotation.set(.55, 0, 0);
+  let q;
+  if(c.kind === 0){
+    if(t >= 700 && t < 1450){ q = ease((t - 700)/750); ar.rotation.set(lerp(.55, 1.5, q), lerp(0, -1.55, q), 0); fw.body.rotation.set(0, .55*q, 0); fw.glow.visible = true; }
+    else if(t >= 1450 && t < 1620){ q = ease((t - 1450)/170); ar.rotation.set(1.5, lerp(-1.55, 1.35, q), 0); fw.body.rotation.set(0, lerp(.55, -.45, q), 0); fw.glow.visible = true; }
+    else if(t >= 1620) ar.rotation.set(1.5, 1.35, 0);
+    if(t >= 1540 && !c.hit){
+      c.hit = true; c.slowUntil = 2700; const h = fl.head; scene.attach(h);
+      c.hv.set(-c.uz*2.4 - c.ux*.8, 3.4, c.ux*2.4 - c.uz*.8); c.hw.set(6, 9, 4);
+      burst(h.position.x, h.position.y, h.position.z, 'y', 26); sfx.slash(); hitFlash(.5);
+    }
+    if(c.hit){
+      const h = fl.head; c.hv.y -= 9*sdt; h.position.addScaledVector(c.hv, sdt); h.rotation.x += c.hw.x*sdt; h.rotation.y += c.hw.y*sdt; h.rotation.z += c.hw.z*sdt;
+      if(h.position.y < .2){ h.position.y = .2; c.hv.y *= -.35; c.hv.x *= .6; c.hv.z *= .6; c.hw.multiplyScalar(.6); }
+      fl.body.rotation.set(.32 + ease(clamp((t - 1700)/900, 0, 1))*1.1, 0, 0);
+    }
+  } else if(c.kind === 1){
+    if(t >= 700 && t < 1350){ q = ease((t - 700)/650); ar.rotation.set(lerp(.55, .15, q), lerp(0, -1.9, q), 0); fw.body.rotation.set(0, .7*q, 0); fw.glow.visible = true; }
+    else if(t >= 1350 && t < 1500){ q = ease((t - 1350)/150); ar.rotation.set(lerp(.15, 2.7, q), lerp(-1.9, .9, q), 0); fw.body.rotation.set(0, lerp(.7, -.5, q), 0); fw.glow.visible = true; }
+    else if(t >= 1500){ ar.rotation.set(2.7, .9, 0); fw.body.rotation.set(0, -.5, 0); }
+    if(t >= 1440 && !c.hit){
+      c.hit = true; c.fling = true; c.slowUntil = 1900; c.lp.copy(fl.root.position); c.lp.y = 0;
+      c.lv.set(-c.ux*2.6, 14, -c.uz*2.6); c.lr.set(9, 5, 7); fl.legL.rotation.x = fl.legR.rotation.x = 0; fl.body.rotation.set(0, 0, 0);
+      burst(L.x, 1, L.z, 'y', 30); sfx.homerun(); hitFlash(.45);
+    }
+    if(c.hit && t >= 2750 && !c.star){
+      c.star = true; c.hideL = true; fl.root.visible = false;
+      const st = new THREE.Mesh(new THREE.OctahedronGeometry(.45), new THREE.MeshBasicMaterial({color: 0xfff1a0})); st.position.copy(c.lp); st.position.y += 1; scene.add(st);
+      debris.push({m: st, star: true, t0: t}); sfx.twinkle();
+    }
+  } else if(c.kind === 2){
+    if(t >= 700 && t < 1250){ q = (t - 700)/550; wy = Math.sin(q*Math.PI)*2.3; ar.rotation.set(lerp(.55, 2.9, ease(Math.min(1, q*2))), 0, 0); fw.glow.visible = true; fw.legL.rotation.x = fw.legR.rotation.x = -.6; }
+    else if(t >= 1250) ar.rotation.set(lerp(2.9, .6, clamp((t - 1250)/80, 0, 1)), 0, 0);
+    if(t >= 1250 && !c.hit){
+      c.hit = true; c.slowUntil = 1700;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(.3, .45, 40), new THREE.MeshBasicMaterial({color: 0xfff3d6, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false}));
+      ring.rotation.x = -Math.PI/2; ring.position.set(L.x, .03, L.z); scene.add(ring); debris.push({m: ring, ring: true, t0: t});
+      burst(L.x, .3, L.z, 'y', 30); sfx.splat(); hitFlash(.7);
+    }
+    if(c.hit){
+      const k = clamp((t - 1250)/90, 0, 1), wob = t > 1340 ? Math.sin((t - 1340)/55)*.08*Math.exp(-(t - 1340)/450) : 0;
+      fl.root.position.y = 0; fl.root.scale.set(1 + .55*k + wob, Math.max(.1, 1 - .86*k - wob), 1 + .55*k + wob);
+      fl.body.rotation.set(0, 0, 0); fl.legL.rotation.x = fl.legR.rotation.x = 0;
+    }
+  } else if(c.kind === 3){
+    if(t >= 700 && t < 1100){ q = ease((t - 700)/400); al.rotation.set(lerp(.75, .3, q), lerp(.15, .8, q), 0); fw.body.rotation.set(0, -.4*q, 0); }
+    else if(t >= 1100 && t < 1250){ q = ease((t - 1100)/150); al.rotation.set(lerp(.3, 1.65, q), lerp(.8, -.45, q), 0); fw.body.rotation.set(lerp(0, -.25, q), lerp(-.4, .3, q), 0); }
+    else if(t >= 1250){ al.rotation.set(1.65, -.45, 0); fw.body.rotation.set(-.25, .3, 0); }
+    if(t >= 1180 && !c.hit){
+      c.hit = true; c.fling = true; c.slowUntil = 1500; c.lp.copy(fl.root.position); c.lp.y = 0;
+      c.lv.set(-c.ux*6.2, 3.6, -c.uz*6.2); c.lr.set(11, 0, 0); fl.legL.rotation.x = fl.legR.rotation.x = 0;
+      burst(L.x, 1.1, L.z, 'y', 24); sfx.clang(); sfx.bonk(); hitFlash(.5);
+    }
+  } else {
+    if(t >= 700 && t < 1500){ q = (t - 700)/800; fw.body.rotation.set(0, -ease(q)*Math.PI*4, 0); ar.rotation.set(1.5, -.4, 0); fw.glow.visible = true; wy = Math.sin(q*Math.PI)*.3; }
+    else if(t >= 1500) ar.rotation.set(1.5, .6, 0);
+    if(t >= 1450 && !c.hit){
+      c.hit = true; c.slowUntil = 2300; shatter(fl, c); c.hideL = true; fl.root.visible = false;
+      burst(L.x, 1, L.z, 'y', 34); sfx.shatter(); hitFlash(.55);
+    }
   }
-  if(t >= 2900 && !c.over){ c.over = true; big.textContent = 'GAME OVER'; sfx.boom(); shake = .6; }
-  if(t >= 4500) endRound(n, W, 'GAME OVER');
+  fw.shH.rotation.x = -al.rotation.x;
+  fw.root.position.set(wx, wy, wz); fw.root.rotation.set(0, yawW, 0);
+  if(c.fling && !c.hideL){
+    c.lv.y -= (c.kind === 1 ? 4.5 : 9)*sdt; c.lp.addScaledVector(c.lv, sdt);
+    const fy = (Math.abs(c.lp.x) < S && Math.abs(c.lp.z) < S) ? 0 : -1.2;
+    if(c.lp.y < fy && c.lv.y < 0){ c.lp.y = fy; c.lv.y *= -.3; c.lv.x *= .7; c.lv.z *= .7; c.lr.multiplyScalar(.7); }
+    fl.root.position.copy(c.lp); fl.root.rotation.x += c.lr.x*sdt; fl.root.rotation.y += c.lr.y*sdt; fl.root.rotation.z += c.lr.z*sdt;
+  }
+  for(const d of debris){
+    if(d.v){ d.v.y -= 9*sdt; d.m.position.addScaledVector(d.v, sdt); d.m.rotation.x += d.w.x*sdt; d.m.rotation.y += d.w.y*sdt; d.m.rotation.z += d.w.z*sdt;
+      if(d.m.position.y < d.fy){ d.m.position.y = d.fy; d.v.y *= -.3; d.v.x *= .6; d.v.z *= .6; d.w.multiplyScalar(.6); } }
+    else if(d.ring){ const k = (t - d.t0)/700; d.m.scale.setScalar(1 + k*8); d.m.material.opacity = Math.max(0, .8*(1 - k)); }
+    else if(d.star){ const k = (t - d.t0)/650; d.m.scale.setScalar(k < .3 ? k/.3*1.3 : Math.max(0, 1.3*(1 - (k - .3)/.7))); d.m.rotation.z += sdt*7; d.m.rotation.y += sdt*5; }
+  }
+  if(state !== 'exec') return;
+  if(t >= c.tOver && !c.over){ c.over = true; big.textContent = 'GAME OVER'; sfx.boom(); shake = .6; }
+  if(t >= c.tOver + 1600) endRound(n, W, 'GAME OVER');
 }
 function cineCam(n){
   const c = cine, t = n - c.t0;
@@ -1171,11 +1304,20 @@ function cineCam(n){
     const al = allEnts().filter(e => hpOf(e) > 0); let cx = 0, cz = 0; al.forEach(e => { cx += e.x; cz += e.z; }); cx /= al.length || 1; cz /= al.length || 1;
     const a = c.a0 + t/1000*.55, r = 4.6 - t/OTI_MS*.8;
     cam.position.set(cx + Math.sin(a)*r, 1.5 + t/OTI_MS*.6, cz + Math.cos(a)*r); cam.lookAt(cx, 1.15, cz);
-  } else {
-    const mx = (c.wtx + c.L.x)/2, mz = (c.wtz + c.L.z)/2, px = -c.uz, pz = c.ux, push = clamp(t/2600, 0, 1);
-    const r = lerp(3.8, 2.6, ease(push)), side = t > 1540 && t < 2700 ? .25 : 0;
-    cam.position.set(mx + px*r + c.ux*side, 1.25 + (1 - push)*.5, mz + pz*r + c.uz*side); cam.lookAt(mx, t > 1540 ? 1.0 : 1.2, mz);
+    return;
   }
+  const mx = (c.wtx + c.L.x)/2, mz = (c.wtz + c.L.z)/2, px = -c.uz, pz = c.ux, push = clamp(t/2600, 0, 1);
+  let r = lerp(3.8, 2.6, ease(push)), cy = 1.25 + (1 - push)*.5, tx = mx, ty = c.hit ? 1.0 : 1.2, tz = mz;
+  if(c.kind === 2 && t > 700 && t < 1300) ty = 1.7;
+  let bx = mx, bz = mz;
+  if(c.fling){
+    const lp = c.lp, k = clamp((t - 1400)/500, 0, 1);
+    tx = lerp(mx, lp.x, k); tz = lerp(mz, lp.z, k); ty = lerp(ty, lp.y + .9, k);
+    if(c.kind === 3){ bx = lerp(mx, lp.x, k*.6); bz = lerp(mz, lp.z, k*.6); }
+    r = lerp(r, c.kind === 1 ? 6.5 : 4.6, k); cy = lerp(cy, c.kind === 1 ? 1.6 : 2.2, k);
+  }
+  if(c.kind === 4 && c.hit){ r = lerp(r, 4.6, clamp((t - 1450)/600, 0, 1)); cy = lerp(cy, 2.2, clamp((t - 1450)/600, 0, 1)); }
+  cam.position.set(bx + px*r, cy, bz + pz*r); cam.lookAt(tx, ty, tz);
 }
 function loop(){
   requestAnimationFrame(loop);
@@ -1194,7 +1336,7 @@ function loop(){
   const frozen = n < freezeUntil;
 
   /* 내 움직임 */
-  me.blk = fighting && me.y < .05 && (blkHeld || keys.KeyK) && n >= me.gb && me.st > 0 && n >= me.stun && n - me.atkStart > K(me.kind).sw*.8;
+  me.blk = fighting && me.y < .05 && (blkHeld || keys.KeyK) && n >= me.gb && me.st > 0 && n >= me.stun && n - me.atkStart > K(me.kind, me.wp).sw*.8;
   me.st = clamp(me.st + dt*(me.blk ? 0 : 14), 0, 100);
   if(fighting || state === 'count' || state === 'lobby'){
     const f = clamp(-joy.y + keyAxis('KeyW','KeyS'), -1, 1), s = clamp(joy.x + keyAxis('KeyD','KeyA'), -1, 1);
@@ -1225,9 +1367,14 @@ function loop(){
       if(e.regen >= 1){ const k = Math.floor(e.regen); e.regen -= k; e.hp = Math.min(100, e.hp + k); if(e === me && e.hp % 10 === 0) sfx.heal(); }
     }
     if(me.hp <= 0 && !outShown && allEnts().filter(e => hpOf(e) > 0).length > 1){ outShown = true; big.textContent = '탈락'; setTimeout(() => { if(big.textContent === '탈락') big.textContent = ''; }, 1500); toast('관전 중 · 남은 사람이 끝날 때까지'); }
-    if(allEnts().filter(e => hpOf(e) > 0).length <= 1) endRound(n);
+    for(const e of allEnts()) if(hpOf(e) <= 0 && !e.deadAt) e.deadAt = n;
+    const alv = allEnts().filter(e => hpOf(e) > 0);
+    if(alv.length <= 1){
+      const dead = allEnts().filter(e => hpOf(e) <= 0).sort((a, b) => (b.deadAt || 0) - (a.deadAt || 0));
+      if(state === 'ot' && alv.length === 1 && dead[0]) startExec(n, alv[0], dead[0]); else endRound(n);
+    }
   }
-  if(state === 'exec') poseExec(n, dt);
+  if((state === 'exec' || state === 'ko') && cine && cine.type === 'exec') poseExec(n, dt);
   {
   }
   if(state === 'lobby' && mode === 'net' && remotes().length === CAP - 1 && me.r && remotes().every(o => o.r)){
@@ -1239,7 +1386,7 @@ function loop(){
   const ex = state === 'exec' && cine ? cine : null;
   if(!frozen) others.forEach(o => { if(o.fighter && o.fighter.root.visible && !(ex && (o === ex.W || o === ex.L))) animFighter(o, n, dt); });
   if(me.fighter){
-    const showMe = state === 'oti' || state === 'exec' || state === 'lobby';
+    const showMe = (state === 'oti' || state === 'exec' || state === 'lobby' || (state === 'ko' && cine)) && !(cine && cine.hideL && cine.L === me);
     me.fighter.root.visible = showMe;
     if(state === 'lobby'){ const f = me.fighter; reattachHead(f); f.root.position.set(0, 0, 0); f.root.rotation.set(0, n/2500, 0); f.body.rotation.set(0, 0, 0); f.body.position.y = Math.sin(n/500)*.02; f.armR.rotation.set(.55 + Math.sin(n/700)*.05, 0, 0); f.armL.rotation.set(.75, .15, 0); f.shH.rotation.x = -.75; f.legL.rotation.x = f.legR.rotation.x = 0; f.glow.visible = false; f.sh.visible = true; }
     else if(state === 'oti' || (ex && ex.W !== me && ex.L !== me)) animFighter(me, n, dt);
@@ -1259,7 +1406,7 @@ function loop(){
   }
 
   /* 1인칭 손 */
-  const MA = K(me.kind), p = (n - me.atkStart)/MA.sw;
+  const MA = K(me.kind, me.wp), p = (n - me.atkStart)/MA.sw;
   vGlow.visible = false; let thrust = 0;
   if(p >= 0 && p < 1 && me.kind === 1){
     const h = MA.a0/MA.sw;
@@ -1296,7 +1443,7 @@ function loop(){
   others.forEach(o => { if(!o.ui) return; const h = hpOf(o); setW(o.ui.hp, h); setW(o.ui.st, Math.round(o.st)); o.ui.n.textContent = h; o.ui.row.style.opacity = h > 0 ? 1 : .45; });
   const inGame = state !== 'lobby';
   $('#hud').style.opacity = inGame ? 1 : 0; $('#ctl').style.visibility = inGame && !spectate ? 'visible' : 'hidden'; $('#joyHint').style.visibility = state === 'count' ? 'visible' : 'hidden';
-  const busy = !fighting || n - me.atkStart < K(me.kind).cd || n < me.stun;
+  const busy = !fighting || n - me.atkStart < K(me.kind, me.wp).cd || n < me.stun;
   bAtk.classList.toggle('off', busy);
   bDash.classList.toggle('off', !fighting || n < me.dashCd);
   bJump.classList.toggle('off', !fighting || me.y > .001);
