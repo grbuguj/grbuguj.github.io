@@ -717,7 +717,7 @@ function slotPos(slot, n){
 function spawn(){
   const N = 1 + others.length;
   const reset = e => Object.assign(e, {hp:100, st:100, blk:false, kind:0, atkStart:-1e9, stun:0, gb:0, gbf:0, ready:[0,0,0,0], fall:0, flash:0, hits:new Set(), hitT:0, regen:0, y:0, vy:0});
-  allEnts().forEach(e => e.deadAt = 0);
+  allEnts().forEach(e => { e.deadAt = 0; e.execDone = false; });
   const p = slotPos(me.slot, N); reset(me);
   Object.assign(me, {x:p.x, z:p.z, yaw:p.yaw, pitch:0, dashT:0, dashCd:0, kbT:0, deadT:0});
   others.forEach(o => {
@@ -1013,7 +1013,7 @@ function botThink(b, n, dt){
 }
 
 /* ---------- 네트워크 (MQTT 중계) ---------- */
-const BUILD = '12', PROTO = 12;
+const BUILD = '13', PROTO = 13;
 const TOPIC = 'ringduel/v2/' + code;
 const oldWarned = new Set(), gone = new Map();
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -1275,9 +1275,22 @@ function startOT(n){
 }
 const EXN = ['참수', '하늘 끝까지 홈런', '팬케이크 내려찍기', '방패 볼링 장외', '산산조각'];
 let debris = [];
-function clearDebris(){ debris.forEach(d => scene.remove(d.m)); debris = []; }
+function stepDebris(d, sdt){
+  if(d.v.lengthSq() < .0004 && d.m.position.y <= d.fy + .001) return;
+  d.v.y -= 9*sdt; d.m.position.addScaledVector(d.v, sdt); d.m.rotation.x += d.w.x*sdt; d.m.rotation.y += d.w.y*sdt; d.m.rotation.z += d.w.z*sdt;
+  if(d.m.position.y < d.fy){ d.m.position.y = d.fy; d.v.y *= -.3; d.v.x *= .6; d.v.z *= .6; d.w.multiplyScalar(.6); if(Math.abs(d.v.y) < .3) d.v.y = 0; }
+}
+function clearDebris(){ debris.forEach(d => { if(!d.keep && d.m.parent === scene) scene.remove(d.m); }); debris = []; }
 const hashStr = v => { let h = 0; for(let i = 0; i < v.length; i++) h = (h*31 + v.charCodeAt(i)) | 0; return Math.abs(h); };
-function startExec(n, kW, kL){
+function resumeExec(n){
+  const c = cine, pause = n - c.pauseStart;
+  if(c.resume === 'ot') otT += pause; else fightT += pause;
+  if(c.fling && !c.hideL && c.L.fighter) debris.push({m: c.L.fighter.root, v: c.lv, w: c.lr, fy: (Math.abs(c.lp.x) < S && Math.abs(c.lp.z) < S) ? 0 : -1.2, keep: true});
+  c.L.execDone = true; state = c.resume; cine = null;
+  document.body.classList.remove('cine'); $('#cineSub').textContent = ''; big.textContent = '';
+  if(c.L === me) toast('관전 중 · 남은 사람이 끝날 때까지');
+}
+function startExec(n, kW, kL, mid){
   let W = kW, L = kL;
   if(!W){
     const alive = allEnts().filter(e => hpOf(e) > 0).sort((a, b) => hpOf(b) - hpOf(a));
@@ -1292,14 +1305,17 @@ function startExec(n, kW, kL){
   const dx = W.x - L.x, dz = W.z - L.z, d = Math.hypot(dx, dz) || 1;
   const exQ = location.search.match(/ex=(\d)/);
   const kind = exQ ? clamp(+exQ[1], 0, 4) : mode === 'bot' ? Math.floor(Math.random()*5) : (hashStr(W.id + '|' + L.id) + rd) % 5;
-  const wasOT = state === 'ot';
+  const wasOT = state === 'ot', prevState = state;
   state = 'exec'; document.body.classList.add('cine'); big.textContent = '';
-  $('#cineSub').textContent = (kW ? (wasOT ? '추가 시간 KO · ' : 'KO · ') : '시간 종료 · ') + (W.title ? '「' + W.title + '」 ' : '') + nameOf(W) + '의 ' + EXN[kind];
+  $('#cineSub').textContent = (mid ? nameOf(L) + ' 탈락 · ' : kW ? (wasOT ? '추가 시간 KO · ' : 'KO · ') : '시간 종료 · ') + (W.title ? '「' + W.title + '」 ' : '') + nameOf(W) + '의 ' + EXN[kind];
+  cine_mid = {mid: !!mid, resume: prevState, pauseStart: n};
   cine = {type: 'exec', kind, t0: n, W, L, wx0: W.x, wz0: W.z, wtx: L.x + dx/d*1.15, wtz: L.z + dz/d*1.15, ux: dx/d, uz: dz/d,
     hit: false, over: false, fling: false, hideL: false, star: false, slowUntil: 0, tOver: [2900, 3200, 2600, 3000, 2900][kind],
     hv: new THREE.Vector3(), hw: new THREE.Vector3(), lp: new THREE.Vector3(), lv: new THREE.Vector3(), lr: new THREE.Vector3()};
+  Object.assign(cine, cine_mid);
   sfx.bell();
 }
+let cine_mid = null;
 function fighterOf(e){ return e.fighter; }
 function impactFx(c){
   c.zoom = 1; shake = Math.max(shake, .9);
@@ -1346,10 +1362,9 @@ function poseExec(n, dt){
       c.hit = true; c.slowUntil = 2700; const h = fl.head; scene.attach(h);
       c.hv.set(-c.uz*2.4 - c.ux*.8, 3.4, c.ux*2.4 - c.uz*.8); c.hw.set(6, 9, 4);
       burst(h.position.x, h.position.y, h.position.z, 'y', 26); sfx.slash(); hitFlash(.5);
+      debris.push({m: h, v: c.hv, w: c.hw, fy: .2, keep: true});
     }
     if(c.hit){
-      const h = fl.head; c.hv.y -= 9*sdt; h.position.addScaledVector(c.hv, sdt); h.rotation.x += c.hw.x*sdt; h.rotation.y += c.hw.y*sdt; h.rotation.z += c.hw.z*sdt;
-      if(h.position.y < .2){ h.position.y = .2; c.hv.y *= -.35; c.hv.x *= .6; c.hv.z *= .6; c.hw.multiplyScalar(.6); }
       fl.body.rotation.set(.32 + ease(clamp((t - 1700)/900, 0, 1))*1.1, 0, 0);
     }
   } else if(c.kind === 1){
@@ -1407,12 +1422,12 @@ function poseExec(n, dt){
     fl.root.position.copy(c.lp); fl.root.rotation.x += c.lr.x*sdt; fl.root.rotation.y += c.lr.y*sdt; fl.root.rotation.z += c.lr.z*sdt;
   }
   for(const d of debris){
-    if(d.v){ d.v.y -= 9*sdt; d.m.position.addScaledVector(d.v, sdt); d.m.rotation.x += d.w.x*sdt; d.m.rotation.y += d.w.y*sdt; d.m.rotation.z += d.w.z*sdt;
-      if(d.m.position.y < d.fy){ d.m.position.y = d.fy; d.v.y *= -.3; d.v.x *= .6; d.v.z *= .6; d.w.multiplyScalar(.6); } }
+    if(d.v) stepDebris(d, sdt);
     else if(d.ring){ const k = (t - d.t0)/700; d.m.scale.setScalar(1 + k*8); d.m.material.opacity = Math.max(0, .8*(1 - k)); }
     else if(d.star){ const k = (t - d.t0)/650; d.m.scale.setScalar(k < .3 ? k/.3*1.3 : Math.max(0, 1.3*(1 - (k - .3)/.7))); d.m.rotation.z += sdt*7; d.m.rotation.y += sdt*5; }
   }
   if(state !== 'exec') return;
+  if(c.mid){ if(t >= c.tOver - 200) resumeExec(n); return; }
   if(t >= c.tOver && !c.over){ c.over = true; big.textContent = 'GAME OVER'; sfx.boom(); shake = .6; }
   if(t >= c.tOver + 1600) endRound(n, W, 'GAME OVER');
 }
@@ -1485,14 +1500,19 @@ function loop(){
       e.regen += dt * (state === 'ot' ? 6 : 3);
       if(e.regen >= 1){ const k = Math.floor(e.regen); e.regen -= k; e.hp = Math.min(100, e.hp + k); if(e === me && e.hp % 10 === 0) sfx.heal(); }
     }
-    if(me.hp <= 0 && !outShown && allEnts().filter(e => hpOf(e) > 0).length > 1){ outShown = true; big.textContent = '탈락'; setTimeout(() => { if(big.textContent === '탈락') big.textContent = ''; }, 1500); toast('관전 중 · 남은 사람이 끝날 때까지'); }
-    for(const e of allEnts()) if(hpOf(e) <= 0 && !e.deadAt){ e.deadAt = n; if(e !== me && mode === 'net' && foes(me, e) && n - (e.myHitT || 0) < 2500){ rec.k++; saveRec(); toast(nameOf(e) + ' 처치!'); } }
+    if(false){ outShown = true; big.textContent = '탈락'; setTimeout(() => { if(big.textContent === '탈락') big.textContent = ''; }, 1500); toast('관전 중 · 남은 사람이 끝날 때까지'); }
+    const newDead = [];
+    for(const e of allEnts()) if(hpOf(e) <= 0 && !e.deadAt){ e.deadAt = n; newDead.push(e); if(e !== me && mode === 'net' && foes(me, e) && n - (e.myHitT || 0) < 2500){ rec.k++; saveRec(); toast(nameOf(e) + ' 처치!'); } }
     const alv = allEnts().filter(e => hpOf(e) > 0), teams = new Set(alv.map(teamOf));
     if(teams.size <= 1){
       const wt = alv[0] ? teamOf(alv[0]) : -1;
       const dead = allEnts().filter(e => hpOf(e) <= 0 && teamOf(e) !== wt).sort((a, b) => (b.deadAt || 0) - (a.deadAt || 0));
       const Wx = alv.slice().sort((a, b) => hpOf(b) - hpOf(a))[0];
       if(Wx && dead[0]) startExec(n, Wx, dead[0]); else endRound(n);
+    } else if(newDead.length){
+      const L = newDead[0]; let W = null, bd = 1e9;
+      for(const e of alv) if(foes(e, L)){ const d = Math.hypot(e.x - L.x, e.z - L.z) + (e.id < L.id ? 0 : .001); if(d < bd){ bd = d; W = e; } }
+      if(W) startExec(n, W, L, true);
     }
   }
   if((state === 'exec' || state === 'ko') && cine && cine.type === 'exec') poseExec(n, dt);
@@ -1505,7 +1525,8 @@ function loop(){
 
   /* 상대들 */
   const ex = state === 'exec' && cine ? cine : null;
-  if(!frozen) others.forEach(o => { if(o.fighter && o.fighter.root.visible && !(ex && (o === ex.W || o === ex.L))) animFighter(o, n, dt); });
+  if(!frozen) others.forEach(o => { if(o.fighter && o.fighter.root.visible && !o.execDone && !(ex && (o === ex.W || o === ex.L))) animFighter(o, n, dt); });
+  if(!(cine && cine.type === 'exec')) for(const d of debris) if(d.v) stepDebris(d, dt);
   if(me.fighter){
     const showMe = (state === 'oti' || state === 'exec' || state === 'lobby' || (state === 'ko' && cine)) && !(cine && cine.hideL && cine.L === me);
     me.fighter.root.visible = showMe;
