@@ -165,7 +165,7 @@ body.cine #emo{visibility:hidden}
       <div id="lobbyMsg" style="font-size:14px;margin-top:6px;opacity:.85"></div>
       <div id="rec"></div>
       <ul id="plist"></ul>
-      <div class="skp"><span class="seg" role="group" aria-label="캐릭터 선택"><button class="btn chb" data-c="0">기사</button><button class="btn chb" data-c="1">미소녀</button><button class="btn chb" data-c="2">돼지</button><button class="btn chb" data-c="3">뚱냥이</button><button class="btn chb" data-c="4">꼬꼬닭</button></span> <span class="seg" role="group" aria-label="무기 선택"><button class="btn wpb" data-w="0">검</button><button class="btn wpb" data-w="1">망치</button></span> <span class="seg" role="group" aria-label="스킬 선택"><button class="btn sp" data-s="1">강베기</button><button class="btn sp" data-s="2">회전베기</button><button class="btn sp" data-s="3">방패치기</button></span><div id="skD"></div></div>
+      <div class="skp"><span class="seg" role="group" aria-label="캐릭터 선택"><button class="btn chb" data-c="0">기사</button><button class="btn chb" data-c="1">미소녀</button><button class="btn chb" data-c="2">돼지</button><button class="btn chb" data-c="3">뚱냥이</button><button class="btn chb" data-c="4">꼬꼬닭</button><button class="btn chb" data-c="5">판다</button></span> <span class="seg" role="group" aria-label="무기 선택"><button class="btn wpb" data-w="0">검</button><button class="btn wpb" data-w="1">망치</button></span> <span class="seg" role="group" aria-label="스킬 선택"><button class="btn sp" data-s="1">강베기</button><button class="btn sp" data-s="2">회전베기</button><button class="btn sp" data-s="3">방패치기</button></span><div id="skD"></div></div>
       <div class="nk"><label for="nick">닉네임</label><input id="nick" maxlength="10" autocomplete="off" placeholder="닉네임"><button class="btn pri" id="bReady">준비</button></div>
       <div id="portrait" hidden>폰을 가로로 돌리면 더 잘 보여요</div>
     </div>
@@ -385,19 +385,20 @@ function makeShield(col){
   const band = new THREE.Mesh(new THREE.BoxGeometry(.08, .66, .02), gold); band.position.z = -.03;
   s.add(face, rim, band, boss); return s;
 }
-const catM = M(0xf2a24a), catD = M(0xc9772a), creamM = M(0xfff1dc), chickM = M(0xfbfbf6), combM = M(0xe8322f), beakM = M(0xffb21f), skinM = M(0xffdcc6), pinkM = M(0xffa3b8), pinkD = M(0xe57a92), blackM = M(0x111111), whiteM = new THREE.MeshBasicMaterial({color: 0xffffff}), hairM = M(0xff8cc6), blushM = M(0xff8fae), stockM = M(0xf2ede6);
+const manduGeo = new THREE.SphereGeometry(1, 16, 12), manduTop = new THREE.ConeGeometry(.38, .42, 12), manduM = M(0xf7f1e4), manduM2 = M(0xeee3cc);
+const pandaW = M(0xf4f4ef), pandaB = M(0x1c1c22), catM = M(0xf2a24a), catD = M(0xc9772a), creamM = M(0xfff1dc), chickM = M(0xfbfbf6), combM = M(0xe8322f), beakM = M(0xffb21f), skinM = M(0xffdcc6), pinkM = M(0xffa3b8), pinkD = M(0xe57a92), blackM = M(0x111111), whiteM = new THREE.MeshBasicMaterial({color: 0xffffff}), hairM = M(0xff8cc6), blushM = M(0xff8fae), stockM = M(0xf2ede6);
 function makeFighter(col, ch, wp){
   ch = ch || 0;
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const cloth = M(col, {roughness: .7}), dark = M(0x23262e);
   const mk = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
-  const legM = ch === 2 ? pinkM : ch === 1 ? stockM : ch === 3 ? catM : ch === 4 ? beakM : dark, armM = ch === 2 ? pinkM : ch === 3 ? catM : ch === 4 ? chickM : cloth;
+  const legM = ch === 2 ? pinkM : ch === 1 ? stockM : ch === 3 ? catM : ch === 4 ? beakM : ch === 5 ? pandaB : dark, armM = ch === 2 ? pinkM : ch === 3 ? catM : ch === 4 ? chickM : ch === 5 ? pandaB : cloth;
   const legL = new THREE.Group(), legR = new THREE.Group();
   legL.position.set(-.13, .8, 0); legR.position.set(.13, .8, 0);
-  const lg = ch === 1 ? new THREE.BoxGeometry(.15, .8, .17) : ch === 4 ? new THREE.BoxGeometry(.07, .8, .07) : new THREE.BoxGeometry(.2, .8, .24);
+  const lg = ch === 1 ? new THREE.BoxGeometry(.15, .8, .17) : ch === 5 ? new THREE.BoxGeometry(.26, .8, .28) : ch === 4 ? new THREE.BoxGeometry(.07, .8, .07) : new THREE.BoxGeometry(.2, .8, .24);
   legL.add(mk(lg, legM, 0, -.4, 0)); legR.add(mk(lg, legM, 0, -.4, 0));
   body.add(legL, legR);
-  const head = new THREE.Group(); head.position.set(0, ch === 2 ? 1.66 : 1.64, 0); body.add(head);
+  const head = new THREE.Group(); head.position.set(0, ch === 2 ? 1.66 : ch === 5 ? 1.74 : 1.64, 0); body.add(head);
   if(ch === 0){
     body.add(mk(new THREE.BoxGeometry(.58, .7, .32), cloth, 0, 1.12, 0), mk(new THREE.BoxGeometry(.52, .38, .35), steel, 0, 1.27, 0));
     head.add(mk(new THREE.SphereGeometry(.18, 18, 14), steel, 0, 0, 0), mk(new THREE.BoxGeometry(.26, .045, .06), M(0x0a0a0a), 0, .01, -.16), mk(new THREE.BoxGeometry(.05, .16, .3), cloth, 0, .22, .03));
@@ -424,6 +425,21 @@ function makeFighter(col, ch, wp){
       mk(new THREE.SphereGeometry(.025, 8, 6), pinkD, 0, -.03, -.205), mk(new THREE.SphereGeometry(.07, 12, 10), creamM, 0, -.07, -.16),
       wh(-.15, -.04, .12), wh(-.15, -.07, -.08), wh(.15, -.04, -.12), wh(.15, -.07, .08),
       mk(new THREE.BoxGeometry(.04, .02, .12), catD, 0, .17, -.1), mk(new THREE.BoxGeometry(.04, .02, .1), catD, -.07, .15, -.12), mk(new THREE.BoxGeometry(.04, .02, .1), catD, .07, .15, -.12));
+  } else if(ch === 5){
+    const belly = mk(new THREE.SphereGeometry(.44, 20, 16), pandaW, 0, 1.08, 0); belly.scale.set(1.15, 1.08, 1.05);
+    const tum = mk(new THREE.SphereGeometry(.3, 16, 12), pandaW, 0, 1.0, -.2); tum.scale.set(1, .95, .7);
+    const band = mk(new THREE.CylinderGeometry(.4, .46, .26, 20), pandaB, 0, 1.44, 0);
+    const scarf = mk(new THREE.TorusGeometry(.26, .06, 8, 20), cloth, 0, 1.57, 0); scarf.rotation.x = Math.PI/2;
+    body.add(belly, tum, band, scarf);
+    const patch = (x, r) => { const p = mk(new THREE.SphereGeometry(.07, 12, 10), pandaB, x, .03, -.2); p.scale.set(1, .72, .45); p.rotation.z = r; return p; };
+    const eyeW = x => mk(new THREE.SphereGeometry(.02, 8, 6), whiteM, x, .045, -.232);
+    const ear = x => mk(new THREE.SphereGeometry(.085, 12, 10), pandaB, x, .19, -.01);
+    const mandu = new THREE.Group(); mandu.position.set(.07, -.12, -.21);
+    const mb = new THREE.Mesh(manduGeo, manduM); mb.scale.set(.065, .048, .065); const mt = new THREE.Mesh(manduTop, manduM2); mt.scale.setScalar(.065); mt.position.y = .04;
+    mandu.add(mb, mt);
+    head.add(mk(new THREE.SphereGeometry(.25, 20, 16), pandaW, 0, 0, 0), ear(-.17), ear(.17), patch(-.09, .5), patch(.09, -.5), eyeW(-.085), eyeW(.085),
+      mk(new THREE.SphereGeometry(.032, 10, 8), pandaB, 0, -.05, -.24), mk(new THREE.SphereGeometry(.07, 12, 10), pandaW, 0, -.08, -.2), mandu);
+    head.userData.chew = true;
   } else if(ch === 4){
     const egg = mk(new THREE.SphereGeometry(.32, 18, 14), chickM, 0, 1.12, 0); egg.scale.set(1, 1.3, 1.05);
     const tailF = mk(new THREE.ConeGeometry(.14, .3, 8), chickM, 0, 1.25, .36); tailF.rotation.x = -1.1;
@@ -442,11 +458,11 @@ function makeFighter(col, ch, wp){
       mk(new THREE.SphereGeometry(.028, 8, 6), blackM, -.085, .07, -.2), mk(new THREE.SphereGeometry(.028, 8, 6), blackM, .085, .07, -.2), ear(-.15, .45), ear(.15, -.45),
       mk(new THREE.BoxGeometry(.4, .06, .3), cloth, 0, .15, .02));
   }
-  const armR = new THREE.Group(); armR.rotation.order = 'YXZ'; armR.position.set(ch === 2 ? .42 : .37, 1.42, 0);
+  const armR = new THREE.Group(); armR.rotation.order = 'YXZ'; armR.position.set(ch === 2 ? .42 : ch === 5 ? .5 : .37, 1.42, 0);
   armR.add(mk(new THREE.BoxGeometry(.13, .58, .13), armM, 0, -.29, 0));
   const sw = makeWeapon(wp); sw.position.y = -.58; sw.rotation.x = Math.PI + 1.0; armR.add(sw);
   const glow = new THREE.Mesh(new THREE.BoxGeometry(.12, .95, .06), glowM); glow.position.y = .6; glow.visible = false; sw.add(glow);
-  const armL = new THREE.Group(); armL.rotation.order = 'YXZ'; armL.position.set(ch === 2 ? -.42 : -.37, 1.42, 0);
+  const armL = new THREE.Group(); armL.rotation.order = 'YXZ'; armL.position.set(ch === 2 ? -.42 : ch === 5 ? -.5 : -.37, 1.42, 0);
   armL.add(mk(new THREE.BoxGeometry(.13, .52, .13), armM, 0, -.26, 0));
   const shH = new THREE.Group(); shH.position.y = -.5; armL.add(shH);
   const sh = makeShield(col); sh.position.z = -.1; shH.add(sh);
@@ -547,7 +563,8 @@ const sfx = {
   ko: () => { tone(70, 1.2, 1, 'sine', {to: 30, dist: true, wet: .3}); noise(2.4, 500, 900, .5, .5, 'bandpass', {atk: .5, wet: .6, at: .1}); sfx.bell(); },
   jump: () => noise(.18, 300, 1200, .8, .35, 'bandpass', {atk: .02}),
   land: () => { tone(110, .12, .5, 'sine', {to: 50, dist: true}); noise(.08, 800, 200, 1, .3, 'lowpass'); },
-  voice: ch => { if(ch === 3){ tone(700, .32, .25, 'triangle', {to: 1100, glide: .12}); tone(1100, .2, .18, 'triangle', {to: 600, at: .14}); return; }
+  voice: ch => { if(ch === 5){ tone(110, .25, .5, 'sawtooth', {to: 80, dist: true}); [.12, .22, .32].forEach(at => noise(.06, 900, 500, 2, .35, 'bandpass', {at})); return; }
+    if(ch === 3){ tone(700, .32, .25, 'triangle', {to: 1100, glide: .12}); tone(1100, .2, .18, 'triangle', {to: 600, at: .14}); return; }
     if(ch === 4){ [0, .07, .14, .3].forEach((at, i) => tone(i === 3 ? 1200 : 900, i === 3 ? .22 : .06, .3, 'square', {to: i === 3 ? 700 : 1300, at})); return; }
     if(ch === 2){ [0, .12].forEach(at => { tone(320, .1, .45, 'sawtooth', {to: 170, at}); noise(.08, 700, 400, 2, .3, 'bandpass', {at}); }); }
     else if(ch === 1){ tone(950, .2, .22, 'triangle', {to: 1350}); tone(1900, .14, .07, 'sine', {to: 2500}); }
@@ -627,8 +644,8 @@ function showSkill(){
 }
 document.querySelectorAll('.sp').forEach(b => b.addEventListener('click', () => { me.skill = +b.dataset.s; try{ localStorage.setItem('ringduel-skill', me.skill); }catch(e){} showSkill(); renderList(); }));
 showSkill();
-const CHN = ['기사', '미소녀', '돼지', '뚱냥이', '꼬꼬닭'];
-try{ const v = +localStorage.getItem('ringduel-ch'); if(v >= 0 && v <= 4) me.ch = v; }catch(e){}
+const CHN = ['기사', '미소녀', '돼지', '뚱냥이', '꼬꼬닭', '판다'];
+try{ const v = +localStorage.getItem('ringduel-ch'); if(v >= 0 && v <= 5) me.ch = v; }catch(e){}
 function rebuildMe(){ if(me.fighter) scene.remove(me.fighter.root); me.fighter = makeFighter(colOf(me.slot), me.ch, me.wp); me.fighter.root.visible = false; }
 function showCh(){ document.querySelectorAll('.chb').forEach(b => b.classList.toggle('on', +b.dataset.c === me.ch)); }
 document.querySelectorAll('.chb').forEach(b => b.addEventListener('click', () => { me.ch = +b.dataset.c; try{ localStorage.setItem('ringduel-ch', me.ch); }catch(e){} showCh(); rebuildMe(); sfx.voice(me.ch); renderList(); }));
@@ -766,7 +783,7 @@ const portrait = () => { $('#portrait').hidden = innerWidth > innerHeight; };
 $('#bBot').addEventListener('click', () => {
   audio(); clearOthers(); mode = 'bot';
   const nb = CAP - 1;
-  for(let i = 0; i < nb; i++){ const b = mkEnt('bot' + i); b.skill = 1 + Math.floor(Math.random()*3); b.ch = Math.floor(Math.random()*5); b.wp = Math.random() < .5 ? 0 : 1; b.bot = {blkPlan:false, decided:false, strafe:0, strafeT:0, next:0, sawBlock:-1e9}; others.push(b); }
+  for(let i = 0; i < nb; i++){ const b = mkEnt('bot' + i); b.skill = 1 + Math.floor(Math.random()*3); b.ch = Math.floor(Math.random()*6); b.wp = Math.random() < .5 ? 0 : 1; b.bot = {blkPlan:false, decided:false, strafe:0, strafeT:0, next:0, sawBlock:-1e9}; others.push(b); }
   assignSlots(); rd = 0; wins = {}; startCount();
 });
 $('#bCopy').addEventListener('click', () => { navigator.clipboard.writeText(joinUrl).then(()=>toast('링크를 복사했어요'), ()=>toast(joinUrl)); });
@@ -1031,7 +1048,7 @@ function botThink(b, n, dt){
 }
 
 /* ---------- 네트워크 (MQTT 중계) ---------- */
-const BUILD = '19', PROTO = 17;
+const BUILD = '20', PROTO = 18;
 const TOPIC = 'ringduel/v2/' + code;
 const oldWarned = new Set(), gone = new Map();
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -1049,7 +1066,7 @@ function applyRemote(o, g){
   const es = num(g.es, 0); if(es !== o.emSeq){ const fresh = o.emSeq !== 0 || o.emT > -1e9; o.emSeq = es; const ei = clamp(Math.round(num(g.em, 0)), 0, 4); if(fresh && state !== 'lobby' && es > 0){ o.em = ei; o.emT = now(); bubble(o, EMO[ei]); sfx.emo(ei, o.ch); } else o.emT = 0; }
   const wpv = num(g.wp, 0) === 1 ? 1 : 0; if(wpv !== o.wp){ o.wp = wpv; if(state === 'lobby') renderList(); }
   const tt = cleanNick(String(g.tt || '')).slice(0, 14); if(tt !== o.title){ o.title = tt; if(state === 'lobby') renderList(); if(o.tag) o.tag._v = ''; }
-  const chv = clamp(Math.round(num(g.ch, 0)), 0, 4); if(chv !== o.ch){ o.ch = chv; if(state === 'lobby') renderList(); }
+  const chv = clamp(Math.round(num(g.ch, 0)), 0, 5); if(chv !== o.ch){ o.ch = chv; if(state === 'lobby') renderList(); }
   const nk = cleanNick(g.n).slice(0, 10), rr = g.r ? 1 : 0;
   if(nk !== o.nick || rr !== o.r){ o.nick = nk; o.r = rr; o.name = nameOf(o); if(o.ui) o.ui.row.querySelector('.nm').textContent = o.name; if(state === 'lobby') renderList(); }
   const gbf = g.g ? 1 : 0; if(gbf && !o.gbf && !o.first && LIVE()){ sfx.crack(); } if(gbf && !o.gbf && !o.first && LIVE()) toast(o.name + ' 방패 파괴!'); o.gbf = gbf;
@@ -1252,7 +1269,7 @@ function animFighter(o, n, dt){
   o.fall = lerp(o.fall, dead ? 1 : 0, 1 - Math.exp(-5*dt));
   f.root.rotation.x = o.fall * 1.45;
   f.cloth.emissive.setHex(n < o.flash ? 0x661111 : 0x000000);
-  if(f.head.parent === f.body) f.head.rotation.z = 0;
+  if(f.head.parent === f.body){ f.head.rotation.z = 0; f.head.rotation.x = f.head.userData.chew ? Math.max(0, Math.sin(n/140))*.09 : 0; }
   f.body.position.x = 0; f.body.rotation.z = 0;
   if(n - o.emT < 2000 && !act && hpOf(o) > 0){
     const et = n - o.emT;
@@ -1326,7 +1343,8 @@ function startExec(n, kW, kL, mid){
   if(W === me && mode === 'net'){ rec.ex++; saveRec(); }
   const dx = W.x - L.x, dz = W.z - L.z, d = Math.hypot(dx, dz) || 1;
   const exQ = location.search.match(/ex=(\d)/);
-  const kind = exQ ? clamp(+exQ[1], 0, 7) : mode === 'bot' ? Math.floor(Math.random()*8) : (hashStr(W.id + '|' + L.id) + rd) % 8;
+  const hs = hashStr(W.id + '|' + L.id) + rd, rnd = mode === 'bot' ? Math.floor(Math.random()*1e6) : hs;
+  const kind = exQ ? clamp(+exQ[1], 0, 7) : (W.ch === 5 && rnd % 2 === 0) ? 7 : rnd % 8;
   const wasOT = state === 'ot', prevState = state;
   state = 'exec'; document.body.classList.add('cine'); big.textContent = '';
   $('#cineSub').textContent = (mid ? nameOf(L) + ' 탈락 · ' : kW ? (wasOT ? '추가 시간 KO · ' : 'KO · ') : '시간 종료 · ') + (W.title ? '「' + W.title + '」 ' : '') + nameOf(W) + '의 ' + EXN[kind];
@@ -1346,7 +1364,6 @@ function impactFx(c){
   sfx.crowd(); if(navigator.vibrate) try{ navigator.vibrate([90, 50, 160]); }catch(e){}
 }
 function hitFlash(o){ shake = Math.max(shake, o); $('#flash').style.opacity = Math.min(.6, o); setTimeout(() => $('#flash').style.opacity = 0, 90); if(navigator.vibrate) try{ navigator.vibrate([60, 40, 120]); }catch(e){} }
-const manduGeo = new THREE.SphereGeometry(1, 16, 12), manduTop = new THREE.ConeGeometry(.38, .42, 12), manduM = M(0xf7f1e4), manduM2 = M(0xeee3cc);
 function dropMandu(c, giant){
   const r = giant ? 1.15 : .17 + Math.random()*.09, g = new THREE.Group();
   const body = new THREE.Mesh(manduGeo, Math.random() < .5 ? manduM : manduM2); body.scale.set(r, r*.72, r);
